@@ -17,9 +17,6 @@ namespace ColdBrewCase
         [Tooltip("Practice mode (Level 0): throwing never uses up a net.")]
         public bool unlimitedNets;
 
-        [Tooltip("True while the hidden extra net has not been collected.")]
-        public bool hiddenNetAvailable;
-
         public int Nets { get; private set; }
 
         // Fired once per throw: whether it caught a thief, and the aim shake (0-1) at release.
@@ -44,20 +41,7 @@ namespace ColdBrewCase
         {
             Nets = tuning.startingNets;
         }
-
-        /// <summary>
-        /// Adds exactly one net when the hidden pickup is collected.
-        /// </summary>
-        public void AddNet()
-        {
-            Nets++;
-            hiddenNetAvailable = false;
-
-            if (hud != null)
-            {
-                hud.Show("Found a hidden net! +1 net");
-            }
-        }
+        
 
         public Vector2 AimDirection(Vector2 cursor)
         {
@@ -220,24 +204,11 @@ namespace ColdBrewCase
                 hud.Popup("Missed!", left + "   " + penalty, color);
             }
 
-            // If the last net was used, allow the player to find the
-            // hidden backup net instead of immediately losing the round.
-            if (Nets == 0)
-            {
-                if (hiddenNetAvailable)
-                {
-                    hud.Banner(
-                        "Out of nets?",
-                        "Find the hidden net!",
-                        new Color(1f, .7f, .3f),
-                        7f
-                    );
-                }
-                else
-                {
-                    game.Lose(LossReason.NoNets);
-                }
-            }
+           
+        if (Nets == 0)
+        {
+            game.Lose(LossReason.NoNets);
         }
+                }
     }
 }

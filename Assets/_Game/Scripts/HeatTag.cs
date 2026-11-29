@@ -54,7 +54,7 @@ namespace ColdBrewCase
             ThermalVisible = value;
             Color color = heat == HeatLevel.Hot ? new Color(1f, .3f, .12f) :
                 heat == HeatLevel.Warm ? new Color(1f, .7f, .2f) : new Color(.3f, .6f, 1f);
-            thermal.SetVisible(value && !IsTrail);
+            thermal.SetVisible(value && !IsTrail && thief == null);
             thermal.SetColor(color);
             if (footprints != null)
                 foreach (GrayboxShape footprint in footprints)
@@ -68,7 +68,7 @@ namespace ColdBrewCase
         public void SetMatched(bool value)
         {
             Matched = ThermalVisible && value;
-            match.SetVisible(Matched);
+            match.SetVisible(Matched && thief == null);
             if (Matched && thief != null && thief.CanBeCaptured) memory.Remember(transform.position);
         }
 
