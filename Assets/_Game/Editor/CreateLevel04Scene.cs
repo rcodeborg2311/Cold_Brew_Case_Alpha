@@ -34,6 +34,7 @@ namespace ColdBrewCase.EditorTools
             EditorUtility.CopySerialized(source, tuning);
             tuning.name = "Level04Tuning";
             tuning.escapeSeconds = 120f;
+            tuning.startingNets = 4;
             EditorUtility.SetDirty(tuning);
 
             var inputAsset = MakeInput();
@@ -210,38 +211,6 @@ namespace ColdBrewCase.EditorTools
             MakeCoffee("Coffee - Courtyard", new Vector2(2.7f, -2.7f), RoomId.DistrictHub, coffee);
             MakeCoffee("Coffee - West Entry", new Vector2(-12.5f, 2.6f), RoomId.DistrictWest, coffee);
             MakeCoffee("Coffee - East Hideout", new Vector2(12.5f, 7.3f), RoomId.DistrictNorthEast, coffee);
-
-            
-            // Hidden backup net tucked behind the West Hideout cover.
-            Transform hiddenNet = Node(
-                "Hidden Extra Net",
-                pickups,
-                new Vector2(-6.2f, 11.5f)
-            );
-
-            hiddenNet.gameObject.layer = LayerMask.NameToLayer("Pickups");
-
-            CircleCollider2D hiddenNetCollider =
-                hiddenNet.gameObject.AddComponent<CircleCollider2D>();
-
-            hiddenNetCollider.radius = 0.5f;
-            hiddenNetCollider.isTrigger = true;
-
-            Shape(
-                "Hidden Net Visual",
-                hiddenNet,
-                Vector2.zero,
-                new Vector2(0.4f, 0.4f),
-                PrimitiveKind.Box,
-                new Color(0.3f, 0.8f, 1f),
-                20
-            );
-
-            HiddenNetPickup hiddenNetPickup =
-                hiddenNet.gameObject.AddComponent<HiddenNetPickup>();
-
-            hiddenNetPickup.net = net;
-            net.hiddenNetAvailable = true;
 
 
             MakeLevel2FootstepCue("Listen - West Entry", new Vector2(-5.5f, 0));
