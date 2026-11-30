@@ -252,7 +252,7 @@ namespace ColdBrewCase
             RoundEnded?.Invoke();
 
             hud.Show(
-                state == RoundState.Won ? "Caught!" :
+                state == RoundState.Won ? "Thief caught!" :
                 outcome == "Escaped" ? "Escaped!" :
                 "Out of nets",
                 999f

@@ -913,13 +913,16 @@ namespace ColdBrewCase
 
                 Fill(new Rect(420, 220, 440, 170 + buttonCount * 70), panel);
 
-                string result = game.State == RoundState.Won ? "Caught!" :
+                string result = game.State == RoundState.Won ? "Thief caught!" :
 
                     game.State == RoundState.Lost ? game.Outcome == "NoNets" ? "Out of nets" : "Escaped!" : "Paused";
 
                 GUI.Label(new Rect(450, 235, 380, 55), result, title);
 
                 if (!terminal) GUI.Label(new Rect(450, 295, 380, 35), "Timers keep running", small);
+                // Make it clear the player won: they caught the thief, not the other way round.
+                else if (game.State == RoundState.Won)
+                    GUI.Label(new Rect(450, 295, 380, 35), offerNext ? "You got the thief! Move on to the next level." : "You got the thief! Great work, detective.", small);
 
                 if (GUI.Button(new Rect(480, 350, 320, 55), terminal ? "Restart" : "Resume", button))
 
@@ -1011,18 +1014,16 @@ namespace ColdBrewCase
 
         private void DrawHuntStart()
         {
-            Rect panelRect = new Rect(490, 263, 300, 170);
+            Rect panelRect = new Rect(460, 263, 360, 170);
             Fill(new Rect(0, 96, 1280, 624), new Color(0f, 0f, 0f, .38f));
             Fill(panelRect, new Color(.075f, .105f, .15f, 1f));
             Fill(new Rect(panelRect.x, panelRect.y, panelRect.width, 3), new Color(.25f, .84f, .9f));
             GUIStyle ready = new GUIStyle(title) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(500, 278, 280, 42), "Ready?", ready);
+            GUI.Label(new Rect(460, 278, 360, 42), "Ready?", ready);
             Event e = Event.current;
             bool enter = e.type == EventType.KeyDown &&
                 (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-            bool click = GUI.Button(new Rect(530, 326, 220, 54), "ENTER", button);
-            GUIStyle start = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(500, 386, 280, 30), "Start", start);
+            bool click = PromptUI.Continue(370f, "START", 320f);
             if (enter || click)
             {
                 game.ConfirmHuntStart();
@@ -1046,7 +1047,11 @@ namespace ColdBrewCase
                         return;
                     }
                 }
-                else ShadowedLabel(new Rect(0, 650, 1280, 30), "Press Enter to continue", continueStyle, continueShadow);
+                else if (PromptUI.Continue(650f))
+                {
+                    game.CloseTip();
+                    return;
+                }
             }
             else
             {
@@ -1057,7 +1062,11 @@ namespace ColdBrewCase
                 GUI.Label(new Rect(box.x + 30, box.y + 25, box.width - 60, 55), game.TipTitle, title);
                 GUIStyle body = new GUIStyle(label) { wordWrap = true, alignment = TextAnchor.UpperCenter };
                 GUI.Label(new Rect(box.x + 40, box.y + 95, box.width - 80, 110), game.TipBody, body);
-                if (GUI.Button(new Rect(box.x + 170, box.y + 220, 260, 55), LevelNavigation.IsLevelZero ? "Enter" : "Got it", button)) game.CloseTip();
+                if (PromptUI.Continue(box.y + 250f, "GOT IT", 340f))
+                {
+                    game.CloseTip();
+                    return;
+                }
             }
             if (proceed)
             {

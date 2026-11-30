@@ -201,7 +201,7 @@ namespace ColdBrewCase
             Fill(new Rect(panel.x, panel.y, panel.width, 5), accent);
 
             heading.normal.textColor = accent;
-            string result = won ? "Caught!" : game.Outcome == "NoNets" ? "Out of nets" : "Escaped!";
+            string result = won ? "Thief caught!" : game.Outcome == "NoNets" ? "Out of nets" : "Escaped!";
             GUI.Label(new Rect(panel.x, panel.y + 18, panel.width, 50), result, heading);
             GUI.Label(new Rect(panel.x, panel.y + 66, panel.width, 30), LevelName() + "  -  your stats this round", subheading);
 

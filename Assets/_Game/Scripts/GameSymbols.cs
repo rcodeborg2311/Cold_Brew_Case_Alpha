@@ -23,11 +23,11 @@ namespace ColdBrewCase
         }
 
         private static Texture2D circle, triangle;
+        // Take-away coffee cup: lid, body, a sleeve band and a little steam.
         private static readonly Part[] cup = {
-            new Part(.15f,.28f,.12f,.52f), new Part(.15f,.7f,.48f,.12f),
-            new Part(.52f,.28f,.12f,.52f), new Part(.62f,.32f,.23f,.1f),
-            new Part(.76f,.32f,.1f,.3f), new Part(.62f,.55f,.23f,.1f),
-            new Part(.3f,.07f,.08f,.15f), new Part(.48f,.07f,.08f,.15f) };
+            new Part(.32f,.16f,.36f,.08f), new Part(.22f,.23f,.56f,.1f),
+            new Part(.27f,.33f,.46f,.56f), new Part(.27f,.52f,.46f,.15f,PrimitiveKind.Box,0,true),
+            new Part(.44f,.0f,.08f,.12f,PrimitiveKind.Circle) };
         private static readonly Part[] net = {
             new Part(.15f,.15f,.7f,.08f), new Part(.15f,.77f,.7f,.08f),
             new Part(.15f,.15f,.08f,.7f), new Part(.77f,.15f,.08f,.7f),

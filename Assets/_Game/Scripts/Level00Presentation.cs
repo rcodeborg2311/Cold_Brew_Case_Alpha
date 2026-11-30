@@ -11,8 +11,11 @@ namespace ColdBrewCase
         private static readonly Color Cyan = new Color(.25f, .9f, .96f);
         private static readonly Color White = Color.white;
         private static readonly Color ThiefPink = new Color(1f, .29f, .42f);
-        private static double netDemoStart;
+        private static readonly Color Amber = new Color(1f, .76f, .26f);
+        private static readonly Color Cream = new Color(.97f, .94f, .88f);
+        private static double netDemoStart, powerUpStart;
         public static void ResetNetDemo() => netDemoStart = Time.realtimeSinceStartupAsDouble;
+        public static void ResetPowerUp() => powerUpStart = Time.realtimeSinceStartupAsDouble;
 
         public static string Hint(GameManager game, bool moved, bool thiefInRange,
             HeatSightController heat, ShakeController shake, CoffeeInventory coffee)
@@ -53,15 +56,69 @@ namespace ColdBrewCase
         // True when the user clicks the visible Enter button; keyboard Enter is handled by HUDController.
         public static bool DrawCalloutTutorial(GameManager game, Camera camera)
         {
+            if (game.TipTitle == "PowerUp")
+            {
+                DrawPowerUp();
+                return PromptUI.Continue(650f, "GOT IT");
+            }
             if (camera != null && game.TipTitle == "Scan") DrawScan(game, camera);
             if (game.TipTitle == "Net") DrawNet(game);
+            return PromptUI.Continue(650f);
+        }
 
-            Rect popup = new Rect(510, 606, 260, 100);
-            Fill(popup, Dark);
-            Fill(new Rect(popup.x, popup.y, popup.width, 3), Cyan);
-            GUI.Label(new Rect(520, 610, 240, 29), "Continue", Style(20, White));
-            GUIStyle key = new GUIStyle(GUI.skin.button) { fontSize = 24, fontStyle = FontStyle.Bold };
-            return GUI.Button(new Rect(537, 642, 206, 50), "ENTER", key);
+        // Full-screen "new power-up" moment the first time the player picks up coffee in the tutorial.
+        private static void DrawPowerUp()
+        {
+            float t = (float)(Time.realtimeSinceStartupAsDouble - powerUpStart);
+            float fade = Mathf.Clamp01(t / .2f);
+            Fill(new Rect(0, 0, 1280, 720), new Color(0f, 0f, 0f, .75f * fade));
+
+            Vector2 c = new Vector2(640f, 240f);
+            // Slowly turning sun rays and a warm glow behind the cup.
+            for (int i = 0; i < 16; i++)
+            {
+                float a = (i * 22.5f + t * 18f) * Mathf.Deg2Rad;
+                Line(c, c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 430f, 26f, new Color(Amber.r, Amber.g, Amber.b, .1f * fade));
+            }
+            float pop = EaseOutBack(Mathf.Clamp01(t / .45f));
+            float breathe = 1f + .04f * Mathf.Sin(t * 4f);
+            Disk(c, 125f * pop * breathe, new Color(Amber.r, Amber.g, Amber.b, .16f));
+            Disk(c, 95f * pop * breathe, new Color(Amber.r, Amber.g, Amber.b, .28f));
+            float size = 170f * pop;
+            GameSymbols.Draw(new Rect(c.x - size / 2f, c.y - size / 2f, size, size), SymbolKind.Coffee, Cream);
+            // Burst ring when the cup lands.
+            if (t > .2f && t < .9f)
+            {
+                float w = (t - .2f) / .7f;
+                Ring(c, Mathf.Lerp(80f, 330f, w), new Color(Amber.r, Amber.g, Amber.b, 1f - w));
+            }
+
+            float text = Mathf.Clamp01((t - .25f) / .3f);
+            float slide = (1f - text) * 20f;
+            GUI.Label(new Rect(0, 378 + slide, 1280, 30), "NEW POWER-UP", Style(22, new Color(Amber.r, Amber.g, Amber.b, text)));
+            GUI.Label(new Rect(0, 405 + slide, 1280, 70), "COFFEE", Style(60, new Color(1f, 1f, 1f, text)));
+
+            float cards = Mathf.Clamp01((t - .45f) / .3f);
+            Perk(new Rect(290, 492 + (1f - cards) * 20f, 340, 74), "F", Amber, "Scan the next room", cards);
+            Perk(new Rect(650, 492 + (1f - cards) * 20f, 340, 74), "+10s", new Color(.35f, .9f, .5f), "More time in missions", cards);
+        }
+
+        private static void Perk(Rect box, string badge, Color badgeColor, string text, float alpha)
+        {
+            Fill(box, new Color(Panel.r, Panel.g, Panel.b, .95f * alpha));
+            Fill(new Rect(box.x, box.y, 4, box.height), new Color(badgeColor.r, badgeColor.g, badgeColor.b, alpha));
+            Rect key = new Rect(box.x + 16, box.y + 13, 64, 48);
+            Fill(key, new Color(badgeColor.r, badgeColor.g, badgeColor.b, alpha));
+            GUI.Label(key, badge, Style(badge.Length > 1 ? 22 : 30, new Color(Dark.r, Dark.g, Dark.b, alpha)));
+            GUIStyle label = Style(21, new Color(1f, 1f, 1f, alpha));
+            label.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(new Rect(key.xMax + 16, box.y, box.width - 100, box.height), text, label);
+        }
+
+        private static float EaseOutBack(float x)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1f;
+            return 1f + c3 * Mathf.Pow(x - 1f, 3f) + c1 * Mathf.Pow(x - 1f, 2f);
         }
 
         private static void DrawScan(GameManager game, Camera camera)

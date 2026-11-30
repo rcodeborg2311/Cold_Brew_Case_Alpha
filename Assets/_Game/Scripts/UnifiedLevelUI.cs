@@ -16,7 +16,7 @@ namespace ColdBrewCase
             {
                 case RoundState.Opening: return "Follow";
                 case RoundState.Extracting: return "Escape";
-                case RoundState.Won: return "Caught";
+                case RoundState.Won: return "Thief caught";
                 case RoundState.Lost: return game.Outcome == "NoNets" ? "Lost" : "Escaped";
                 default: return "Capture";
             }
@@ -49,7 +49,7 @@ namespace ColdBrewCase
         public static string PopupTitle(string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return "";
-            if (Starts(value, "Thief caught") || Starts(value, "Caught")) return "Caught";
+            if (Starts(value, "Thief caught") || Starts(value, "Caught")) return "Thief caught";
             if (Starts(value, "Missed")) return "Missed";
             if (Starts(value, "Out of nets")) return "Empty";
             return value.Trim().Split(new[] { ' ', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries)[0].TrimEnd('!', '?', '.');

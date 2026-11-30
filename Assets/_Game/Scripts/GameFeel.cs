@@ -6,10 +6,12 @@ namespace ColdBrewCase
 {
     // Visual polish for every level. Installs itself when a level scene loads
     // (any scene with a GameManager), so no scene needs to be edited by hand.
-    //  - Player: white outline so it stands out.
-    //  - Thief: red body + little coffee bag so it never looks like the player or a guard.
+    //  - Detective: cyan face, white outline, brown fedora and a magnifying glass.
+    //  - Thief: red body, dark outline, black beanie, eye mask and a coffee bag, so the two never look alike.
+    //  - Guards: police officers in blue with a peaked cap and gold badges.
+    //  - Coffee pickups: take-away cup look (CoffeeLook) and power-up effects (CoffeePowerFx).
     //  - Thief leaves faint footprints that fade after a few seconds.
-    //  - Catch celebration: slow motion, screen shake and a big "CAUGHT!" pop.
+    //  - Catch celebration: slow motion, screen shake and a big "THIEF CAUGHT!" pop (the player won, not got caught).
     [DefaultExecutionOrder(300)]
     public sealed class GameFeel : MonoBehaviour
     {
@@ -31,9 +33,26 @@ namespace ColdBrewCase
         private Transform cameraTransform;
         private Material material;
 
-        private MeshRenderer playerBody, thiefBody;
-        private readonly List<GrayboxShape> playerExtras = new List<GrayboxShape>();
-        private readonly List<GrayboxShape> thiefExtras = new List<GrayboxShape>();
+        private static readonly Color Ink = new Color(.08f, .08f, .11f);
+        private static readonly Color HatColor = new Color(.36f, .23f, .14f);
+        private static readonly Color HatBand = new Color(.95f, .85f, .6f);
+        private static readonly Color Lens = new Color(.78f, .95f, 1f);
+        private static readonly Color Beanie = new Color(.13f, .13f, .17f);
+        private static readonly Color BeanieBand = new Color(.3f, .3f, .36f);
+        private static readonly Color PoliceBlue = new Color(.22f, .4f, .9f);
+        private static readonly Color PoliceNavy = new Color(.08f, .13f, .32f);
+        private static readonly Color Gold = new Color(1f, .82f, .25f);
+
+        // Extra pieces drawn on a character. They copy the body's visibility and stay layered relative to it.
+        private sealed class Outfit
+        {
+            public readonly MeshRenderer body;
+            public readonly List<GrayboxShape> pieces = new List<GrayboxShape>();
+            public readonly List<int> offsets = new List<int>();
+            public Outfit(MeshRenderer body) { this.body = body; }
+            public GrayboxShape Add(GrayboxShape piece, int offset) { pieces.Add(piece); offsets.Add(offset); return piece; }
+        }
+        private readonly List<Outfit> outfits = new List<Outfit>();
 
         private struct Print { public GrayboxShape shape; public float bornAt; }
         private readonly List<Print> prints = new List<Print>();
@@ -72,26 +91,85 @@ namespace ColdBrewCase
 
             if (playerShape != null)
             {
-                playerBody = playerShape.GetComponent<MeshRenderer>();
                 playerShape.SetColor(PlayerColor);
-                // Outline = slightly bigger white circle drawn just behind the player.
-                playerExtras.Add(Piece(game.player.transform, "Outline", Vector2.zero, new Vector2(.82f, .82f),
-                    PrimitiveKind.Circle, Color.white, playerShape.sortingOrder - 1));
+                DressDetective(game.player.transform, playerShape);
             }
-            if (thiefShape != null)
+            // Every thief (Level 4 has two) gets the burglar look; the main one also turns red.
+            foreach (ThiefController thief in FindObjectsByType<ThiefController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                thiefBody = thiefShape.GetComponent<MeshRenderer>();
-                thiefShape.SetColor(ThiefColor);
-                // Little coffee bag carried at the thief's side.
-                thiefExtras.Add(Piece(game.thief.transform, "Bag", new Vector2(.36f, -.08f), new Vector2(.28f, .32f),
-                    PrimitiveKind.Box, BagColor, thiefShape.sortingOrder + 1));
-                thiefExtras.Add(Piece(game.thief.transform, "BagTop", new Vector2(.36f, .1f), new Vector2(.2f, .07f),
-                    PrimitiveKind.Box, new Color(.35f, .2f, .1f), thiefShape.sortingOrder + 2));
-                thiefExtras.Add(Piece(game.thief.transform, "Bean", new Vector2(.36f, -.08f), new Vector2(.12f, .16f),
-                    PrimitiveKind.Circle, new Color(.95f, .85f, .7f), thiefShape.sortingOrder + 2));
+                GrayboxShape body = FindNormal(thief.transform);
+                if (body == null) continue;
+                if (thief == game.thief) body.SetColor(ThiefColor);
+                DressThief(thief.transform, body);
             }
+
+            // Guards become police officers: blue uniform, police cap and a gold badge.
+            foreach (GuardController guard in FindObjectsByType<GuardController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                GrayboxShape body = FindNormal(guard.transform);
+                if (body == null) continue;
+                body.SetColor(PoliceBlue);
+                DressPolice(guard.transform, body);
+            }
+
+            // Coffee pickups get the new take-away cup look, and coffee gets power-up effects.
+            foreach (CoffeePickup cup in FindObjectsByType<CoffeePickup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (cup.GetComponent<CoffeeLook>() == null) cup.gameObject.AddComponent<CoffeeLook>().material = material;
+            if (GetComponent<CoffeePowerFx>() == null) gameObject.AddComponent<CoffeePowerFx>();
+
             lastPrintAt = game.thief.transform.position;
             game.RoundEnded += OnRoundEnded;
+        }
+
+        // Detective: cyan face with a white outline, brown fedora and a magnifying glass.
+        private void DressDetective(Transform root, GrayboxShape body)
+        {
+            var dress = new Outfit(body.GetComponent<MeshRenderer>());
+            dress.Add(Piece(root, "Outline", Vector2.zero, new Vector2(.82f, .82f), PrimitiveKind.Circle, Color.white, 0), -1);
+            dress.Add(Piece(root, "Eye L", new Vector2(-.1f, .01f), new Vector2(.09f, .11f), PrimitiveKind.Circle, Ink, 0), 1);
+            dress.Add(Piece(root, "Eye R", new Vector2(.1f, .01f), new Vector2(.09f, .11f), PrimitiveKind.Circle, Ink, 0), 1);
+            dress.Add(Piece(root, "Hat Brim", new Vector2(0f, .2f), new Vector2(.9f, .1f), PrimitiveKind.Box, HatColor, 0), 2);
+            dress.Add(Piece(root, "Hat Crown", new Vector2(0f, .33f), new Vector2(.48f, .22f), PrimitiveKind.Box, HatColor, 0), 2);
+            dress.Add(Piece(root, "Hat Band", new Vector2(0f, .26f), new Vector2(.48f, .06f), PrimitiveKind.Box, HatBand, 0), 3);
+            dress.Add(Piece(root, "Glass Handle", new Vector2(.45f, -.31f), new Vector2(.07f, .2f), PrimitiveKind.Box, HatColor, 0), 2)
+                .transform.localRotation = Quaternion.Euler(0, 0, 40f);
+            dress.Add(Piece(root, "Glass Rim", new Vector2(.36f, -.2f), new Vector2(.27f, .27f), PrimitiveKind.Circle, Ink, 0), 3);
+            dress.Add(Piece(root, "Glass Lens", new Vector2(.36f, -.2f), new Vector2(.18f, .18f), PrimitiveKind.Circle, Lens, 0), 4);
+            outfits.Add(dress);
+        }
+
+        // Thief: red body with a dark outline, black beanie, eye mask and a coffee bag.
+        private void DressThief(Transform root, GrayboxShape body)
+        {
+            var dress = new Outfit(body.GetComponent<MeshRenderer>());
+            dress.Add(Piece(root, "Outline", Vector2.zero, new Vector2(.82f, .82f), PrimitiveKind.Circle, Ink, 0), -1);
+            dress.Add(Piece(root, "Beanie", new Vector2(0f, .22f), new Vector2(.62f, .4f), PrimitiveKind.Circle, Beanie, 0), 1);
+            dress.Add(Piece(root, "Beanie Pom", new Vector2(0f, .43f), new Vector2(.15f, .15f), PrimitiveKind.Circle, Beanie, 0), 1);
+            dress.Add(Piece(root, "Beanie Band", new Vector2(0f, .12f), new Vector2(.6f, .08f), PrimitiveKind.Box, BeanieBand, 0), 2);
+            dress.Add(Piece(root, "Mask", new Vector2(0f, -.01f), new Vector2(.72f, .15f), PrimitiveKind.Box, Ink, 0), 3);
+            dress.Add(Piece(root, "Mask Eye L", new Vector2(-.13f, -.01f), new Vector2(.11f, .09f), PrimitiveKind.Circle, Color.white, 0), 4);
+            dress.Add(Piece(root, "Mask Eye R", new Vector2(.13f, -.01f), new Vector2(.11f, .09f), PrimitiveKind.Circle, Color.white, 0), 4);
+            dress.Add(Piece(root, "Bag", new Vector2(.38f, -.16f), new Vector2(.28f, .32f), PrimitiveKind.Box, BagColor, 0), 1);
+            dress.Add(Piece(root, "BagTop", new Vector2(.38f, .02f), new Vector2(.2f, .07f), PrimitiveKind.Box, new Color(.35f, .2f, .1f), 0), 2);
+            dress.Add(Piece(root, "Bean", new Vector2(.38f, -.16f), new Vector2(.12f, .16f), PrimitiveKind.Circle, new Color(.95f, .85f, .7f), 0), 2);
+            outfits.Add(dress);
+        }
+
+        // Police guard: blue body, dark outline, peaked cap with a gold badge, and a badge on the chest.
+        private void DressPolice(Transform root, GrayboxShape body)
+        {
+            var dress = new Outfit(body.GetComponent<MeshRenderer>());
+            dress.Add(Piece(root, "Outline", Vector2.zero, new Vector2(.82f, .82f), PrimitiveKind.Circle, PoliceNavy, 0), -1);
+            dress.Add(Piece(root, "Eye L", new Vector2(-.1f, .0f), new Vector2(.09f, .11f), PrimitiveKind.Circle, Color.white, 0), 1);
+            dress.Add(Piece(root, "Eye R", new Vector2(.1f, .0f), new Vector2(.09f, .11f), PrimitiveKind.Circle, Color.white, 0), 1);
+            dress.Add(Piece(root, "Pupil L", new Vector2(-.1f, -.01f), new Vector2(.045f, .06f), PrimitiveKind.Circle, Ink, 0), 2);
+            dress.Add(Piece(root, "Pupil R", new Vector2(.1f, -.01f), new Vector2(.045f, .06f), PrimitiveKind.Circle, Ink, 0), 2);
+            dress.Add(Piece(root, "Cap", new Vector2(0f, .3f), new Vector2(.6f, .22f), PrimitiveKind.Box, PoliceNavy, 0), 3);
+            dress.Add(Piece(root, "Cap Band", new Vector2(0f, .22f), new Vector2(.6f, .05f), PrimitiveKind.Box, Ink, 0), 4);
+            dress.Add(Piece(root, "Cap Visor", new Vector2(0f, .17f), new Vector2(.7f, .07f), PrimitiveKind.Box, Ink, 0), 4);
+            dress.Add(Piece(root, "Cap Badge", new Vector2(0f, .31f), new Vector2(.13f, .13f), PrimitiveKind.Circle, Gold, 0), 5);
+            dress.Add(Piece(root, "Chest Badge", new Vector2(.15f, -.18f), new Vector2(.12f, .12f), PrimitiveKind.Circle, Gold, 0), 2);
+            outfits.Add(dress);
         }
 
         private static GrayboxShape FindNormal(Transform root)
@@ -134,9 +212,19 @@ namespace ColdBrewCase
         private void LateUpdate()
         {
             if (game == null) return;
-            // Extra pieces follow the visibility of the body they belong to.
-            if (playerBody != null) foreach (GrayboxShape s in playerExtras) s.SetVisible(playerBody.enabled);
-            if (thiefBody != null) foreach (GrayboxShape s in thiefExtras) s.SetVisible(thiefBody.enabled);
+            // Extra pieces follow the visibility and draw order of the body they belong to.
+            foreach (Outfit dress in outfits)
+            {
+                if (dress.body == null) continue;
+                for (int i = 0; i < dress.pieces.Count; i++)
+                {
+                    GrayboxShape piece = dress.pieces[i];
+                    if (piece == null) continue;
+                    piece.SetVisible(dress.body.enabled);
+                    MeshRenderer r = piece.GetComponent<MeshRenderer>();
+                    r.sortingOrder = dress.body.sortingOrder + dress.offsets[i];
+                }
+            }
 
             // Screen shake runs after CameraFollow has placed the camera this frame.
             if (cameraTransform != null && celebrateStart >= 0f)
@@ -211,9 +299,9 @@ namespace ColdBrewCase
             Vector2 pivot = new Vector2(640f, 160f);
             GUIUtility.ScaleAroundPivot(new Vector2(scale, scale), pivot);
             popStyle.normal.textColor = new Color(0f, 0f, 0f, .6f * alpha);
-            GUI.Label(new Rect(343f, 113f, 600f, 100f), "CAUGHT!", popStyle);
+            GUI.Label(new Rect(193f, 113f, 900f, 100f), "THIEF CAUGHT!", popStyle);
             popStyle.normal.textColor = new Color(.35f, 1f, .5f, alpha);
-            GUI.Label(new Rect(340f, 110f, 600f, 100f), "CAUGHT!", popStyle);
+            GUI.Label(new Rect(190f, 110f, 900f, 100f), "THIEF CAUGHT!", popStyle);
             GUI.matrix = old;
         }
 
