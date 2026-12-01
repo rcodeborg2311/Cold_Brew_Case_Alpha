@@ -27,14 +27,16 @@ namespace ColdBrewCase
         private static readonly Color Muted = new Color32(143, 177, 173, 255);
         private static readonly Color Dim = new Color32(52, 75, 77, 255);
         private static readonly Color Green = new Color32(142, 211, 171, 255);
-        private enum Page { Main, Cases, Controls }
+        private enum Page { Main, Cases, Controls, Name, Board }
         private Page page;
         private bool loading;
         private string message = "";
         private PlaytestStatsPage statsPage;
         private Texture2D detectiveSip;
         private double animationStart;
-        private GUIStyle plain, label, bold, large, heading, small, tiny, right, centered;
+        private GUIStyle plain, label, bold, large, heading, small, tiny, right, centered, nameField;
+        private string nameInput = "";
+        private bool focusName;
 
         public static bool TryLoad(string path)
         {
@@ -67,6 +69,9 @@ namespace ColdBrewCase
             statsPage = FindFirstObjectByType<PlaytestStatsPage>();
             detectiveSip = Resources.Load<Texture2D>("ColdBrewHome/DetectiveSip");
             animationStart = Time.realtimeSinceStartupAsDouble;
+            // Coming back to the home screen always ends a leaderboard run.
+            LeaderboardRun.Cancel();
+            nameInput = Leaderboard.LastName;
         }
 
         private void Play(string path)
@@ -174,10 +179,11 @@ namespace ColdBrewCase
             Text(new Rect(86, 214, 560, 90), "CASE", large, Paper);
             Text(new Rect(90, 308, 510, 40), "A stealth detective game", label, Muted);
             DrawDetective();
-            if (Action(new Rect(90, 377, 398, 58), "START GAME", true)) { Play(LevelZeroPath); return; }
+            if (Action(new Rect(90, 377, 398, 58), "START GAME", true)) { Show(Page.Name); focusName = true; return; }
             if (Action(new Rect(90, 447, 193, 47), "CASE FILES")) Show(Page.Cases);
             if (Action(new Rect(295, 447, 193, 47), "HOW TO PLAY")) Show(Page.Controls);
-            if (Action(new Rect(90, 509, 398, 47), "ANALYTICS"))
+            if (Action(new Rect(90, 509, 193, 47), "LEADERBOARD")) { Show(Page.Board); StartCoroutine(Leaderboard.Refresh()); }
+            if (Action(new Rect(295, 509, 193, 47), "ANALYTICS"))
             {
                 if (statsPage != null) { message = ""; statsPage.Open(); }
                 else message = "Analytics page is unavailable.";
@@ -236,6 +242,71 @@ namespace ColdBrewCase
             }
             if (message.Length > 0) Text(new Rect(68, 634, 1144, 30), message, small, Gold);
         }
+        // START GAME: ask for a name, then start a leaderboard run from the tutorial.
+        private void DrawName()
+        {
+            PageHeader("New run", "Finish Levels 1-4 in one go, without losing, to get on the leaderboard.");
+            Text(new Rect(68, 236, 600, 28), "ENTER YOUR NAME", tiny, Gold);
+            string clean = Leaderboard.CleanName(nameInput);
+            bool valid = clean.Length > 0 && !loading;
+
+            Event e = Event.current;
+            if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
+            {
+                e.Use();
+                if (valid) { StartRun(clean); return; }
+            }
+
+            if (nameField == null)
+            {
+                nameField = new GUIStyle(GUI.skin.textField)
+                {
+                    fontSize = 28, alignment = TextAnchor.MiddleLeft,
+                    padding = new RectOffset(18, 18, 0, 0)
+                };
+                nameField.normal.textColor = Paper;
+                nameField.focused.textColor = Paper;
+                nameField.hover.textColor = Paper;
+            }
+            Rect field = new Rect(68, 268, 600, 62);
+            Fill(new Rect(field.x - 2, field.y - 2, field.width + 4, field.height + 4), Gold);
+            Fill(field, Surface);
+            GUI.SetNextControlName("PlayerName");
+            nameInput = GUI.TextField(field, nameInput ?? "", Leaderboard.MaxNameLength + 4, nameField);
+            if (focusName) { GUI.FocusControl("PlayerName"); focusName = false; }
+            if (nameInput.Length > Leaderboard.MaxNameLength) nameInput = nameInput.Substring(0, Leaderboard.MaxNameLength);
+
+            if (Action(new Rect(68, 356, 398, 58), "START", true, "", valid)) { StartRun(clean); return; }
+            Text(new Rect(68, 432, 1144, 28), valid || loading ? "Press ENTER or START." : "Type a name to start (letters and numbers, up to " + Leaderboard.MaxNameLength + ").", small, Muted);
+            Text(new Rect(68, 470, 1144, 28), "Your time only counts while you play: tutorial popups, pauses and loading are not counted.", small, Muted);
+            Text(new Rect(68, 500, 1144, 28), "The training level is not timed. Losing any level ends the run.", small, Muted);
+            if (message.Length > 0) Text(new Rect(68, 634, 1144, 30), message, small, Gold);
+        }
+
+        private void StartRun(string name)
+        {
+            LeaderboardRun.Begin(name);
+            Play(LevelZeroPath);
+            if (!loading) LeaderboardRun.Cancel(); // the level did not load
+        }
+
+        private void DrawBoard()
+        {
+            PageHeader("Leaderboard", "Fastest full runs of Levels 1-4 in one go.");
+            Leaderboard.DrawTable(new Rect(68, 222, 1144, 404), Leaderboard.LastName.Length > 0 ? MyBestId() : "", 10);
+            string status = Leaderboard.Loading ? "Loading..." : Leaderboard.Status;
+            if (status.Length > 0) Text(new Rect(68, 634, 1144, 30), status, small, Gold);
+        }
+
+        // Highlights the best run with the last name typed on this device.
+        private static string MyBestId()
+        {
+            string name = Leaderboard.LastName;
+            foreach (LeaderboardEntry entry in Leaderboard.Entries)
+                if (entry.name == name) return entry.id;
+            return "";
+        }
+
         private void DrawControls()
         {
             PageHeader("Field guide", "Catch every thief before time runs out.");
@@ -287,6 +358,8 @@ namespace ColdBrewCase
                 {
                     case Page.Cases: DrawCases(); break;
                     case Page.Controls: DrawControls(); break;
+                    case Page.Name: DrawName(); break;
+                    case Page.Board: DrawBoard(); break;
                     default: DrawMain(); break;
                 }
             }

@@ -16,6 +16,9 @@ namespace ColdBrewCase
         private static double netDemoStart, powerUpStart;
         public static void ResetNetDemo() => netDemoStart = Time.realtimeSinceStartupAsDouble;
         public static void ResetPowerUp() => powerUpStart = Time.realtimeSinceStartupAsDouble;
+        private static double guardPopupStart;
+        public static void ResetGuardPopup() => guardPopupStart = Time.realtimeSinceStartupAsDouble;
+        private static readonly Color Danger = new Color(1f, .36f, .32f);
 
         public static string Hint(GameManager game, bool moved, bool thiefInRange,
             HeatSightController heat, ShakeController shake, CoffeeInventory coffee)
@@ -26,7 +29,7 @@ namespace ColdBrewCase
             {
                 if (coffee.Count == 0) return "Coffee";
                 if (shake.IsShaking) return "Wait";
-                return "F  Scan";
+                return "Aim at next room + F";
             }
             if (game.rooms.Current == RoomId.Corridor)
             {
@@ -66,8 +69,13 @@ namespace ColdBrewCase
                 // Forced use: this pause only ends when the player presses F (LevelZeroTutorial drinks the coffee).
                 // CBC-L00-DOOR-FIX-v1
                 // The existing F button is sufficient; no animated lines across the room.
-                PromptUI.Continue(650f, "DRINK COFFEE", 420f, "F");
+                PromptUI.Continue(650f, "AIM AT NEXT ROOM + PRESS", 560f, "F");
                 return false;
+            }
+            if (game.TipTitle == "Guard")
+            {
+                DrawGuardPopup();
+                return PromptUI.Continue(650f, "GOT IT");
             }
             if (game.TipTitle == "Net") DrawNet(game);
             return PromptUI.Continue(650f);
@@ -101,8 +109,57 @@ namespace ColdBrewCase
             GUI.Label(new Rect(0, 405 + slide, 1280, 70), "COFFEE", Style(60, new Color(1f, 1f, 1f, text)));
 
             float cards = Mathf.Clamp01((t - .45f) / .3f);
-            Perk(new Rect(290, 492 + (1f - cards) * 20f, 340, 74), "F", Amber, "Scan the next room", cards);
+            Perk(new Rect(290, 492 + (1f - cards) * 20f, 340, 74), "F", Amber, "Aim at a room, scan it", cards);
             Perk(new Rect(650, 492 + (1f - cards) * 20f, 340, 74), "+10s", new Color(.35f, .9f, .5f), "More time in missions", cards);
+        }
+
+        // Freeze-frame popup the first time the player scans: the scan shows a guard, evade them.
+        // Lighter dimming than the coffee screen so the highlighted guard stays visible behind it.
+        private static void DrawGuardPopup()
+        {
+            float t = (float)(Time.realtimeSinceStartupAsDouble - guardPopupStart);
+            float fade = Mathf.Clamp01(t / .2f);
+            Fill(new Rect(0, 0, 1280, 720), new Color(0f, 0f, 0f, .45f * fade));
+
+            Rect card = new Rect(290, 318 + (1f - fade) * 20f, 700, 290);
+            Fill(new Rect(card.x - 3, card.y - 3, card.width + 6, card.height + 6), new Color(Danger.r, Danger.g, Danger.b, fade));
+            Fill(card, new Color(Dark.r, Dark.g, Dark.b, .97f * fade));
+
+            // Simple guard icon: body + view cone.
+            Vector2 icon = new Vector2(card.x + 70, card.y + 62);
+            float pop = EaseOutBack(Mathf.Clamp01(t / .45f));
+            for (int i = -6; i <= 6; i++)
+            {
+                float a = i * 4.5f * Mathf.Deg2Rad;
+                Line(icon, icon + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 62f * pop, 3f,
+                    new Color(Amber.r, Amber.g, Amber.b, .4f * fade));
+            }
+            SoftDisk(icon, 20f * pop, new Color(Danger.r, Danger.g, Danger.b, fade));
+            SoftDisk(icon, 9f * pop, new Color(Cream.r, Cream.g, Cream.b, fade));
+
+            GUIStyle head = Style(20, new Color(Danger.r, Danger.g, Danger.b, fade));
+            head.alignment = TextAnchor.MiddleLeft;
+            GUIStyle big = Style(44, new Color(1f, 1f, 1f, fade));
+            big.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(new Rect(card.x + 160, card.y + 16, 500, 28), "WATCH OUT", head);
+            GUI.Label(new Rect(card.x + 160, card.y + 42, 520, 52), "EVADE THE GUARD", big);
+
+            float cards = Mathf.Clamp01((t - .3f) / .3f);
+            Perk(new Rect(card.x + 20, card.y + 120 + (1f - cards) * 14f, 320, 96), "!", Danger,
+                "Stay out of their yellow view cone", cards);
+            Perk(new Rect(card.x + 360, card.y + 120 + (1f - cards) * 14f, 320, 96), "GO", Amber,
+                "Sneak past while they look away", cards);
+
+            // Time penalty warning for the real (timed) levels.
+            float warn = Mathf.Clamp01((t - .55f) / .3f);
+            Rect strip = new Rect(card.x + 20, card.y + 230, 660, 44);
+            Fill(strip, new Color(Danger.r, Danger.g, Danger.b, .18f * warn));
+            Fill(new Rect(strip.x, strip.y, 4, strip.height), new Color(Danger.r, Danger.g, Danger.b, warn));
+            GameSymbols.Draw(new Rect(strip.x + 14, strip.y + 7, 30, 30), SymbolKind.Clock, new Color(Danger.r, Danger.g, Danger.b, warn));
+            GUIStyle penalty = Style(20, new Color(1f, 1f, 1f, warn));
+            penalty.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(new Rect(strip.x + 56, strip.y, strip.width - 64, strip.height),
+                "From the next level on, getting caught costs you 10 seconds", penalty);
         }
 
         private static void Perk(Rect box, string badge, Color badgeColor, string text, float alpha)
@@ -114,6 +171,7 @@ namespace ColdBrewCase
             GUI.Label(key, badge, Style(badge.Length > 1 ? 22 : 30, new Color(Dark.r, Dark.g, Dark.b, alpha)));
             GUIStyle label = Style(21, new Color(1f, 1f, 1f, alpha));
             label.alignment = TextAnchor.MiddleLeft;
+            label.wordWrap = true;
             GUI.Label(new Rect(key.xMax + 16, box.y, box.width - 100, box.height), text, label);
         }
 
@@ -123,24 +181,43 @@ namespace ColdBrewCase
             return 1f + c3 * Mathf.Pow(x - 1f, 3f) + c1 * Mathf.Pow(x - 1f, 2f);
         }
 
-        private static void DrawScan(GameManager game, Camera camera)
+        // Coffee-in-hand lesson: a ghost cursor glides from the detective into the next room,
+        // then the F key "presses". Uses the HUD's 1280 x 720 IMGUI coordinates.
+        public static void DrawAimLesson(Camera camera, Vector3 playerWorld, Vector3 nextRoomWorld)
         {
-            LevelZeroTutorial tutorial = game.GetComponent<LevelZeroTutorial>();
-            if (tutorial == null || tutorial.watcher == null || tutorial.watcher.watchedDoor == null) return;
-            Vector2 start = ScreenPoint(camera, game.player.transform.position);
-            Vector2 door = ScreenPoint(camera, tutorial.watcher.watchedDoor.position);
-            Vector2 target = ClampPoint(door + new Vector2(65, 0));
-            start = ClampPoint(start + new Vector2(15, 16));
-            float t = (float)(Time.unscaledTimeAsDouble % 2.8);
-            float progress = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - .2f) / 1.1f));
-            Vector2 cursor = Vector2.Lerp(start, target, progress);
-            DottedLine(start, target, new Color(Cyan.r, Cyan.g, Cyan.b, .65f));
-            Cursor(cursor);
-            bool press = t >= 1.45f && t < 2.1f;
-            Rect key = new Rect(Mathf.Clamp(target.x + 28, 30, 1200), Mathf.Clamp(target.y + 25, 155, 530), 54, 54);
-            Fill(new Rect(key.x - 3, key.y - 3, key.width + 6, key.height + 6), Cyan);
-            Fill(key, press ? Cyan : Dark);
-            GUI.Label(key, "F", Style(32, press ? Dark : White));
+            if (camera == null) return;
+            Vector2 start = ClampPoint(ScreenPoint(camera, playerWorld) + new Vector2(15, 16));
+            Vector2 target = ClampPoint(ScreenPoint(camera, nextRoomWorld));
+            float t = (float)(Time.unscaledTimeAsDouble % 2.6);
+            float progress = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - .2f) / 1.0f));
+            DottedLine(start, target, new Color(Cyan.r, Cyan.g, Cyan.b, .45f));
+            Ring(target, 26f + 4f * Mathf.Sin(Time.unscaledTime * 5f), new Color(Cyan.r, Cyan.g, Cyan.b, .8f));
+            Cursor(Vector2.Lerp(start, target, progress));
+
+            bool press = t >= 1.35f && t < 2.0f;
+            Rect key = new Rect(Mathf.Clamp(target.x + 30, 30, 1200), Mathf.Clamp(target.y + 22, 155, 530), 54, 54);
+            if (press) key.y += 3f;
+            Fill(new Rect(key.x - 2, key.y - 2, key.width + 4, key.height + 4), press ? White : Amber);
+            Fill(key, press ? Amber : Dark);
+            GUI.Label(key, "F", Style(30, press ? Dark : Amber));
+        }
+
+        // Banner under the top HUD bar: "Aim your cursor at the next room, then press F".
+        public static void DrawAimBanner()
+        {
+            const string text = "Aim your cursor at the next room, then press";
+            GUIStyle label = Style(22, White);
+            float textWidth = label.CalcSize(new GUIContent(text)).x;
+            float width = 58f + textWidth + 14f + 44f + 18f;
+            Rect pill = new Rect(640f - width / 2f, 104f, width, 52f);
+            Fill(new Rect(pill.x - 3, pill.y - 3, pill.width + 6, pill.height + 6), Amber);
+            Fill(pill, Panel);
+            GameSymbols.Draw(new Rect(pill.x + 12, pill.y + 8, 36, 36), SymbolKind.Coffee, Amber);
+            GUI.Label(new Rect(pill.x + 58, pill.y, textWidth, pill.height), text, label);
+            float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5f);
+            Rect key = new Rect(pill.x + 58 + textWidth + 14, pill.y + 6, 40, 40);
+            Fill(key, Color.Lerp(Amber, White, pulse * .35f));
+            GUI.Label(key, "F", Style(24, Dark));
         }
 
         private static void DrawNet(GameManager game)

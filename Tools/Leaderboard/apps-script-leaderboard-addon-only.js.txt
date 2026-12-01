@@ -1,0 +1,71 @@
+/**
+ * Cold Brew Case - LEADERBOARD add-on for the existing analytics Apps Script.
+ *
+ * Paste the three functions + constants below at the END of your current Apps Script,
+ * then make these TWO small edits to your existing functions:
+ *
+ * 1) In doPost(e), right after the line:   const data = JSON.parse(e.postData.contents);
+ *    add:
+ *        if (data.eventName === 'leaderboard_entry') return saveLeaderboard_(data);
+ *
+ * 2) Change   function doGet() {   to   function doGet(e) {
+ *    and add this as the FIRST line inside it:
+ *        if (e && e.parameter && e.parameter.mode === 'leaderboard') return getLeaderboard_();
+ *
+ * Then: Deploy > Manage deployments > (pencil) Edit > Version: "New version" > Deploy.
+ * Editing the existing deployment keeps the same /exec URL, so the game needs no change.
+ *
+ * Leaderboard rows go to a separate "Leaderboard" tab (created automatically).
+ * Your analytics "events" rows and pivot tables are not touched.
+ */
+
+const LEADERBOARD_TAB = 'Leaderboard';
+const LEADERBOARD_HEADERS = ['receivedAt', 'id', 'name', 'totalSeconds',
+  'level1', 'level2', 'level3', 'level4', 'clientUtc', 'buildId'];
+
+function leaderboardSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(LEADERBOARD_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(LEADERBOARD_TAB); // added at the end, so getSheets()[0] stays your events tab
+    sh.appendRow(LEADERBOARD_HEADERS);
+  }
+  return sh;
+}
+
+function saveLeaderboard_(d) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const total = Number(d.totalSeconds);
+    if (!(total > 0) || total > 36000) return ContentService.createTextOutput('rejected');
+    let name = String(d.name || 'Detective').slice(0, 16);
+    if (/^[=+\-@]/.test(name)) name = "'" + name; // never let a name run as a formula
+    const n = v => Math.round((Number(v) || 0) * 10) / 10;
+    leaderboardSheet_().appendRow([
+      new Date(), String(d.id || ''), name, n(total),
+      n(d.level1), n(d.level2), n(d.level3), n(d.level4),
+      String(d.clientUtc || ''), String(d.buildId || '')
+    ]);
+    return ContentService.createTextOutput('ok');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getLeaderboard_() {
+  const values = leaderboardSheet_().getDataRange().getValues();
+  values.shift(); // headers
+  const entries = values
+    .filter(r => Number(r[3]) > 0)
+    .map(r => ({
+      id: String(r[1]), name: String(r[2]), totalSeconds: Number(r[3]),
+      level1: Number(r[4]) || 0, level2: Number(r[5]) || 0,
+      level3: Number(r[6]) || 0, level4: Number(r[7]) || 0,
+      clientUtc: String(r[8])
+    }))
+    .sort((a, b) => a.totalSeconds - b.totalSeconds)
+    .slice(0, 100);
+  return ContentService.createTextOutput(JSON.stringify({ entries: entries }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
