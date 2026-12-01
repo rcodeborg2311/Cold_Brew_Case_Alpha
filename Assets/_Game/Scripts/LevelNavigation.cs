@@ -18,7 +18,7 @@ namespace ColdBrewCase
         private static readonly Color Muted = new Color(.58f, .64f, .71f);
 
         public static bool IsLevelZero => SceneManager.GetActiveScene().path == HomeScreen.LevelZeroPath;
-        public static bool IsCompleted(string path) => PlayerPrefs.HasKey("ColdBrewCase.Best." + path);
+        public static bool IsCompleted(string path) => PlayerPrefs.HasKey("ColdBrewCase.Campaign.v2.Best." + path);
 
         public static bool IsUnlocked(string path)
         {

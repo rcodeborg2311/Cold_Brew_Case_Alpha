@@ -1,3 +1,4 @@
+// ColdBrew Compact HUD v1
 // ColdBrew Enter Start v1
 // ColdBrew unified gameplay UI v2
 // ColdBrew Level00 local upgrade v1
@@ -102,9 +103,11 @@ namespace ColdBrewCase
 
 
 
-        private void Update()
+        private readonly CompactCaseHUD compactCaseHud = new CompactCaseHUD();
 
+        private void Update()
         {
+            compactCaseHud.Observe(this);
 
             moved |= Vector2.Distance(game.player.transform.position, startingPosition) > .4f;
 
@@ -139,7 +142,9 @@ namespace ColdBrewCase
             if (visualHintsOnly && UnifiedLevelUI.Tutorial) return;
 
             string concise = UnifiedLevelUI.Tutorial ? Level00Presentation.ShortMessage(text) : UnifiedLevelUI.Message(text);
-            if (string.IsNullOrEmpty(concise)) return;
+            if (string.IsNullOrEmpty(concise) || concise == "Hurry" || text.StartsWith("Time running out")) return;
+            if (text.StartsWith("Coffee +1")) concise = "+1 Coffee";
+            else if (text.StartsWith("Coffee inventory full")) concise = "Coffee inventory full";
             message = concise;
 
             messageUntil = Clock.Now + seconds;
@@ -157,6 +162,7 @@ namespace ColdBrewCase
             popupTitle = UnifiedLevelUI.Tutorial ? titleText : UnifiedLevelUI.PopupTitle(titleText);
 
             popupDetail = UnifiedLevelUI.Tutorial ? "" : UnifiedLevelUI.PopupDetail(detailText);
+            if (!net.unlimitedNets && net.Nets == 1 && !string.IsNullOrEmpty(titleText) && titleText.StartsWith("Missed")) popupDetail = "Last net";
 
             popupColor = color;
 
@@ -212,11 +218,7 @@ namespace ColdBrewCase
 
             bool terminal = game.State == RoundState.Won || game.State == RoundState.Lost;
 
-            bool roomNoticeVisible = Clock.Now < roomEntryUntil && point.y >= 100 && point.y <= 144 &&
-
-                point.x >= 450 && point.x <= 830;
-
-            return point.y < 96 || roomNoticeVisible || (Clock.Now < messageUntil && point.y >= 650) ||
+            return point.y < CompactCaseHUD.Height || (Clock.Now < messageUntil && point.y >= 650) ||
 
                 game.IsActionPaused || terminal;
 
@@ -561,83 +563,7 @@ namespace ColdBrewCase
 
         private void DrawHeader()
         {
-            HeaderStyles();
-            Fill(new Rect(0, 0, 1280, 96), headerBack);
-
-            // Case card: level number + current goal
-            Round(new Rect(14, 10, 330, 76), card);
-            Round(new Rect(28, 23, 50, 50), coral);
-            if (caseNumber == null)
-            {
-                string digits = "";
-                foreach (char c in UnityEngine.SceneManagement.SceneManager.GetActiveScene().name)
-                    if (char.IsDigit(c)) digits += c;
-                caseNumber = digits.Length > 0 && digits.Length < 4 ? "#" + int.Parse(digits) : "#";
-            }
-            GUI.Label(new Rect(28, 23, 50, 50), caseNumber, badgeText);
-            Caps(new Rect(92, 22, 240, 18), "CASE FILE", coral);
-            headerBig.normal.textColor = Color.white;
-            GUI.Label(new Rect(92, 40, 245, 32), UnifiedLevelUI.Goal(game), headerBig);
-
-            // Coffee and nets
-            Round(new Rect(356, 10, 400, 76), card);
-            Caps(new Rect(376, 39, 80, 18), "COFFEE", muted);
-            for (int i = 0; i < coffee.capacity; i++)
-                GameSymbols.Draw(new Rect(444 + i * 34, 33, 28, 28), SymbolKind.Coffee, i < coffee.Count ? amber : dim);
-            Caps(new Rect(566, 39, 60, 18), "NETS", muted);
-            if (net.unlimitedNets)
-            {
-                GameSymbols.Draw(new Rect(616, 33, 28, 28), SymbolKind.Net, Color.white);
-                headerBig.normal.textColor = Color.white;
-                GUI.Label(new Rect(652, 30, 90, 34), "FREE", headerBig);
-            }
-            else
-            {
-                GameSymbols.Draw(new Rect(616, 33, 28, 28), SymbolKind.Net, net.Nets > 0 ? Color.white : dim);
-                headerBig.normal.textColor = net.Nets > 0 ? Color.white : muted;
-                GUI.Label(new Rect(652, 30, 90, 34), net.Nets.ToString(), headerBig);
-            }
-
-            // Aim status: Steady / Scanning / Shaking, with a ring for how long it lasts
-            Round(new Rect(768, 10, 170, 76), card);
-            bool scanning = heat.Active;
-            float fraction = scanning ? heat.Remaining / Mathf.Max(.1f, heat.tuning.heatSeconds) :
-                shake.IsShaking ? shake.Remaining / Mathf.Max(.1f, shake.tuning.shakeSeconds) : 1f;
-            Color statusColor = scanning ? new Color(.45f, .78f, 1f) : shake.IsShaking ? amber : Color.white;
-            SymbolKind kind = scanning ? SymbolKind.Scan : shake.IsShaking ? SymbolKind.Shake : SymbolKind.Net;
-            SmoothRing(new Vector2(808, 48), 20, fraction, statusColor);
-            GameSymbols.Draw(new Rect(797, 37, 22, 22), kind, statusColor);
-            Caps(new Rect(840, 26, 95, 18), "AIM", muted);
-            headerBig.normal.textColor = statusColor;
-            GUI.Label(new Rect(840, 42, 98, 30), scanning ? "Scanning" : shake.IsShaking ? "Shaky" : "Steady", headerBig);
-
-            // Escape timer
-            Round(new Rect(950, 10, 254, 76), card);
-            HelicopterEscape helicopter = game.thief.GetComponent<HelicopterEscape>();
-            bool chopper = helicopter != null && game.State == RoundState.Playing && !alert.untimed &&
-                alert.RemainingSeconds <= helicopter.approachSeconds;
-            bool warn = Clock.Now < flashUntil || alert.Value >= alert.tuning.warningAt;
-            Color timerColor = warn && Mathf.Sin((float)Clock.Now * 8) > 0 ? new Color(1f, .35f, .35f) : gold;
-            if (alert.untimed)
-            {
-                SmoothRing(new Vector2(992, 48), 22, 1f, dim);
-                Caps(new Rect(1028, 24, 170, 18), "PRACTICE", muted);
-                headerBig.normal.textColor = Color.white;
-                GUI.Label(new Rect(1028, 42, 170, 32), "No timer", headerBig);
-            }
-            else
-            {
-                if (chopper) GameSymbols.Draw(new Rect(972, 34, 42, 28), SymbolKind.Helicopter, timerColor);
-                else SmoothRing(new Vector2(992, 48), 22, 1f - alert.Value, timerColor);
-                Caps(new Rect(1028, 22, 170, 18), chopper ? "HELICOPTER INCOMING" : "ESCAPE IN", muted);
-                int seconds = Mathf.CeilToInt(alert.RemainingSeconds);
-                headerTimer.normal.textColor = timerColor;
-                GUI.Label(new Rect(1028, 38, 170, 40), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00"), headerTimer);
-            }
-
-            // Pause and help
-            if (IconButton(new Rect(1216, 10, 50, 36), "II")) game.TogglePause();
-            if (IconButton(new Rect(1216, 50, 50, 36), "?")) game.OpenHowToPlay();
+            compactCaseHud.DrawHeader(this);
         }
 
         private void Caps(Rect rect, string text, Color color)
@@ -771,15 +697,7 @@ namespace ColdBrewCase
 
             DrawHeader();
 
-            if (Clock.Now < roomEntryUntil)
-
-            {
-
-                Round(new Rect(450, 100, 380, 44), panel);
-
-                GUI.Label(new Rect(450, 100, 380, 44), roomEntryLabel, roomNotice);
-
-            }
+            // Room names already appear in the scene; no duplicate room-entry popup.
 
             if (notes.HasSound && game.CanMove)
 
@@ -824,7 +742,7 @@ namespace ColdBrewCase
 
                 // Hidden while a bigger message is showing in the same spot.
 
-                string hint = Hint();
+                string hint = CompactCaseHUD.Friendly(Hint());
 
                 if (hint.Length > 0 && Clock.Now >= messageUntil)
 
@@ -842,9 +760,7 @@ namespace ColdBrewCase
 
                 {
 
-                    Fill(new Rect(0, 650, 1280, 70), panel);
-
-                    GUI.Label(new Rect(30, 660, 1160, 50), message, label);
+                    compactCaseHud.DrawActionMessage(message);
 
                 }
 
@@ -855,6 +771,7 @@ namespace ColdBrewCase
             if (!terminal && !game.ShowingHowToPlay) DrawBanner();
 
             if (!terminal) DrawPenalty();
+            if (!terminal) compactCaseHud.DrawTimeNotice(this);
 
             if (!terminal && game.ManualPaused)
             {
@@ -1014,7 +931,7 @@ namespace ColdBrewCase
         private void DrawHuntStart()
         {
             Rect panelRect = new Rect(460, 263, 360, 170);
-            Fill(new Rect(0, 96, 1280, 624), new Color(0f, 0f, 0f, .38f));
+            Fill(new Rect(0, CompactCaseHUD.Height, 1280, 720 - CompactCaseHUD.Height), new Color(0f, 0f, 0f, .38f));
             Fill(panelRect, new Color(.075f, .105f, .15f, 1f));
             Fill(new Rect(panelRect.x, panelRect.y, panelRect.width, 3), new Color(.25f, .84f, .9f));
             GUIStyle ready = new GUIStyle(title) { alignment = TextAnchor.MiddleCenter };

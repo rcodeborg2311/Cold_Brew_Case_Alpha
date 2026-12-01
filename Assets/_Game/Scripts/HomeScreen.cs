@@ -45,7 +45,7 @@ namespace ColdBrewCase
         }
 
         // Keep the exact key used by LevelNavigation and existing player saves.
-        private static string BestKey(string scenePath) => "ColdBrewCase.Best." + scenePath;
+        private static string BestKey(string scenePath) => "ColdBrewCase.Campaign.v2.Best." + scenePath;
         public static void RecordWin(string scenePath, float secondsLeft)
         {
             string key = BestKey(scenePath);
