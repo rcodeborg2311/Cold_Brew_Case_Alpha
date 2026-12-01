@@ -60,11 +60,8 @@ namespace ColdBrewCase.EditorTools
                 if (!hasSecondCafePatioCop)
                     count += Add("West Door Watcher", RoomId.DistrictWest, new Vector2(-7.5f, -2f), new Vector2(-5f, 0f), game, rooms, heat);
             }
-            if (scene.name == "Level04")
-            {
-                count += Add("East Door Watcher", RoomId.DistrictEast, new Vector2(8.2f, 2.2f), new Vector2(5f, 0f), game, rooms, heat);
-                count += Add("West Door Watcher", RoomId.DistrictWest, new Vector2(-8.2f, -2.2f), new Vector2(-5f, 0f), game, rooms, heat);
-            }
+            // Level04: no door watchers. The West and East Entry rooms already have two patrol guards each,
+            // and no room may have more than two guards.
             EditorSceneManager.MarkSceneDirty(scene);
             Debug.Log("Created " + count + " doorway watcher(s) in " + scene.name + ". Save the scene and playtest entrances. Re-running the menu skips existing named watchers.");
         }
