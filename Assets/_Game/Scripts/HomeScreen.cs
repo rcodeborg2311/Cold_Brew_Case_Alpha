@@ -1,3 +1,4 @@
+// CBC-FourCaseCampaign-v1
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -17,7 +18,7 @@ namespace ColdBrewCase
         public string credit = "Bob The Builder";
 
         private static readonly string[] Paths = { LevelZeroPath, LevelOnePath, LevelTwoPath, LevelThreePath, LevelFourPath };
-        private static readonly string[] Names = { "Training", "First Pursuit", "Two-Floor Pursuit", "The Hideout Hunt", "Double Pursuit" };
+        private static readonly string[] Names = { "Tutorial", "First Pursuit", "Two-Floor Pursuit", "The Hideout Hunt", "Double Pursuit" };
         private static readonly Color Ink = new Color32(16, 25, 28, 255);
         private static readonly Color Surface = new Color32(28, 44, 48, 255);
         private static readonly Color Hover = new Color32(35, 62, 67, 255);
@@ -188,14 +189,15 @@ namespace ColdBrewCase
                 if (statsPage != null) { message = ""; statsPage.Open(); }
                 else message = "Analytics page is unavailable.";
             }
-            int completed = 0;
-            for (int i = 0; i < Paths.Length; i++)
+            int completed = LevelNavigation.CompletedCaseCount;
+            // Tutorial is a prerequisite, not a counted case.
+            for (int i = 1; i < Paths.Length; i++)
             {
                 bool done = LevelNavigation.IsCompleted(Paths[i]);
-                if (done) completed++;
-                Fill(new Rect(90 + i * 35, 625, 28, 4), done ? Gold : Dim);
+                Fill(new Rect(90 + (i - 1) * 35, 625, 28, 4), done ? Gold : Dim);
             }
-            Text(new Rect(90, 587, 398, 30), "CASES CLEARED  " + completed + " / " + Paths.Length, tiny, Muted);
+            Text(new Rect(90, 587, 398, 30), "CASES CLEARED  " + completed + " / " + LevelNavigation.CaseCount, tiny, Muted);
+            Text(new Rect(250, 615, 238, 24), LevelNavigation.IsCompleted(LevelZeroPath) ? "Tutorial complete" : "Tutorial not completed", right, Muted);
             Fill(new Rect(90, 660, 1100, 1), Rule);
             Text(new Rect(90, 667, 700, 32), credit, small, Muted);
             if (loading || message.Length > 0)
@@ -219,7 +221,7 @@ namespace ColdBrewCase
         }
         private void DrawCases()
         {
-            PageHeader("Case files", "Complete each case to unlock the next.");
+            PageHeader("Case files", "Tutorial + four cases. Complete the tutorial, then each case in order.");
             for (int i = 0; i < Paths.Length; i++)
             {
                 string path = Paths[i];
@@ -233,12 +235,12 @@ namespace ColdBrewCase
                 Fill(new Rect(r.x, r.y, 4, r.height), unlocked ? Gold : Dim);
                 Text(new Rect(90, y, 75, 70), i.ToString("00"), heading, unlocked ? Gold : Muted);
                 Text(new Rect(184, y + 5, 410, 34), Names[i], bold, unlocked ? Paper : Muted);
-                Text(new Rect(184, y + 38, 410, 24), i == 0 ? "Untimed training" : "Timed mission", small, Muted);
-                string state = !unlocked ? "LOCKED" : !available ? "NOT IN BUILD" : cleared ? "CLEARED" : "AVAILABLE";
+                Text(new Rect(184, y + 38, 410, 24), i == 0 ? "Untimed tutorial (not counted)" : "Timed case", small, Muted);
+                string state = !unlocked ? "LOCKED" : !available ? "NOT IN BUILD" : cleared ? (i == 0 ? "COMPLETED" : "CLEARED") : "AVAILABLE";
                 Text(new Rect(640, y + 8, 330, 27), state, tiny, !unlocked || !available ? Muted : cleared ? Green : Gold);
                 if (cleared && i > 0)
                     Text(new Rect(640, y + 35, 330, 25), "Best: " + Mathf.CeilToInt(best) + "s left", small, Muted);
-                if (Action(new Rect(1007, y + 12, 184, 46), available ? "PLAY" : "LOCKED", available, "", available)) { Play(path); return; }
+                if (Action(new Rect(1007, y + 12, 184, 46), available ? (cleared ? "REPLAY" : "PLAY") : "LOCKED", available, "", available)) { Play(path); return; }
             }
             if (message.Length > 0) Text(new Rect(68, 634, 1144, 30), message, small, Gold);
         }
@@ -279,7 +281,7 @@ namespace ColdBrewCase
             if (Action(new Rect(68, 356, 398, 58), "START", true, "", valid)) { StartRun(clean); return; }
             Text(new Rect(68, 432, 1144, 28), valid || loading ? "Press ENTER or START." : "Type a name to start (letters and numbers, up to " + Leaderboard.MaxNameLength + ").", small, Muted);
             Text(new Rect(68, 470, 1144, 28), "Your time only counts while you play: tutorial popups, pauses and loading are not counted.", small, Muted);
-            Text(new Rect(68, 500, 1144, 28), "The training level is not timed. Losing any level ends the run.", small, Muted);
+            Text(new Rect(68, 500, 1144, 28), "The tutorial is untimed and excluded from the four-case total. Losing ends the run.", small, Muted);
             if (message.Length > 0) Text(new Rect(68, 634, 1144, 30), message, small, Gold);
         }
 

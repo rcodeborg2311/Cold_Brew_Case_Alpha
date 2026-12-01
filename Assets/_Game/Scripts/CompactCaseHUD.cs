@@ -1,3 +1,4 @@
+// CBC-FourCaseCampaign-v1
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -99,7 +100,7 @@ namespace ColdBrewCase
             {
                 case RoundState.Opening: return game.AwaitingHuntStart ? "Ready to start" : "Follow the thief";
                 case RoundState.Extracting: return "Thief escaping";
-                case RoundState.Won: return "Case cleared";
+                case RoundState.Won: return LevelNavigation.IsLevelZero ? "Tutorial complete" : "Case cleared";
                 case RoundState.Lost: return game.Outcome == "NoNets" ? "Out of nets" : "Thief escaped";
                 default: return game.levelFourDirector != null ? "Catch both thieves" : "Catch the thief";
             }
@@ -118,7 +119,7 @@ namespace ColdBrewCase
             Rect badge = new Rect(18, 15, 46, 46);
             Fill(badge, Gold);
             Text(badge, caseNumber, center, Ink);
-            Text(new Rect(77, 12, 196, 22), "CASE FILE", small, Gold);
+            Text(new Rect(77, 12, 196, 22), LevelNavigation.IsLevelZero ? "TUTORIAL" : "CASE FILE", small, Gold);
             Text(new Rect(77, 31, 196, 30), Goal(hud.game), large, Paper);
             Divider(285);
 
@@ -151,7 +152,7 @@ namespace ColdBrewCase
 
             if (hud.alert.untimed)
             {
-                Text(new Rect(918, 12, 180, 22), "PRACTICE", small, Gold);
+                Text(new Rect(918, 12, 180, 22), LevelNavigation.IsLevelZero ? "TUTORIAL MODE" : "PRACTICE", small, Gold);
                 Text(new Rect(918, 31, 180, 30), "No timer", large, Paper);
             }
             else

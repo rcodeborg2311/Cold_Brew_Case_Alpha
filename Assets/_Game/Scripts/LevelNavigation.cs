@@ -1,3 +1,4 @@
+// CBC-FourCaseCampaign-v1
 using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,6 +19,17 @@ namespace ColdBrewCase
         private static readonly Color Muted = new Color(.58f, .64f, .71f);
 
         public static bool IsLevelZero => SceneManager.GetActiveScene().path == HomeScreen.LevelZeroPath;
+        public static int CaseCount => Paths.Length - 1;
+        public static int CompletedCaseCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 1; i < Paths.Length; i++)
+                    if (IsCompleted(Paths[i])) count++;
+                return count;
+            }
+        }
         public static bool IsCompleted(string path) => PlayerPrefs.HasKey("ColdBrewCase.Campaign.v2.Best." + path);
 
         public static bool IsUnlocked(string path)
@@ -81,11 +93,11 @@ namespace ColdBrewCase
                 bool previous = GUI.enabled;
                 GUI.enabled = previous && allowed;
                 bool pressed = GUI.Button(new Rect(450, 250, 380, 46),
-                    allowed ? "Next Level" : "Next Level (Locked)", button);
+                    allowed ? (currentIndex == 0 ? "Start Case 01" : "Next Case") : (currentIndex == 0 ? "Case 01 (Locked)" : "Next Case (Locked)"), button);
                 GUI.enabled = previous;
                 if (pressed && TryVisit(next)) return;
             }
-            GUI.Label(new Rect(450, 302, 380, 30), "Select Level", small);
+            GUI.Label(new Rect(450, 302, 380, 30), "Tutorial / Cases", small);
             for (int i = 0; i < Paths.Length; i++)
             {
                 string path = Paths[i];
@@ -97,7 +109,7 @@ namespace ColdBrewCase
                 Fill(row, active ? new Color(.13f, .24f, .29f) : new Color(.10f, .14f, .19f));
                 bool previous = GUI.enabled;
                 GUI.enabled = previous && unlocked && !active;
-                bool clicked = GUI.Button(new Rect(row.x + 8, row.y + 4, 155, 36), "Level " + i.ToString("00"), button);
+                bool clicked = GUI.Button(new Rect(row.x + 8, row.y + 4, 155, 36), i == 0 ? "Tutorial" : "Case " + i.ToString("00"), button);
                 GUI.enabled = previous;
                 rowText.normal.textColor = active ? Accent : completed && unlocked ? new Color(.47f, .9f, .59f) : unlocked ? Color.white : Muted;
                 string status = active ? "Current" : !unlocked ? "Locked" : completed ? "Completed" : "Unlocked";

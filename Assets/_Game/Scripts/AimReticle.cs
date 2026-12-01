@@ -1,4 +1,4 @@
-
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ColdBrewCase
@@ -12,6 +12,82 @@ namespace ColdBrewCase
         public GameManager game;
         public LineRenderer ring, directionLine;
 
+        // World-space dots, not a scrolling texture. The original solid tether is
+        // disabled, while its material and sorting settings are reused.
+        private const float DotSpacing = .22f;
+        private const float DotWidth = .065f;
+        private const float PlayerClearance = .34f;
+        private readonly List<LineRenderer> dots = new List<LineRenderer>();
+
+        private LineRenderer GetDot(int index)
+        {
+            if (index < dots.Count) return dots[index];
+            GameObject go = new GameObject("Aim Dot " + index);
+            go.transform.SetParent(transform, false);
+            go.layer = directionLine.gameObject.layer;
+            LineRenderer dot = go.AddComponent<LineRenderer>();
+            dot.sharedMaterial = directionLine.sharedMaterial;
+            dot.sortingLayerID = directionLine.sortingLayerID;
+            dot.sortingOrder = directionLine.sortingOrder;
+            dot.useWorldSpace = true;
+            dot.alignment = directionLine.alignment;
+            dot.loop = false;
+            dot.positionCount = 2;
+            dot.numCapVertices = 6;
+            dot.startWidth = dot.endWidth = DotWidth;
+            dot.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dot.receiveShadows = false;
+            dot.enabled = false;
+            dots.Add(dot);
+            return dot;
+        }
+
+        private void HideDots(int first = 0)
+        {
+            for (int i = first; i < dots.Count; i++) dots[i].enabled = false;
+        }
+
+        private void DrawDots(Vector2 origin, Vector2 end, float clearance, Color color)
+        {
+            Vector2 delta = end - origin;
+            float distance = delta.magnitude;
+            float first = PlayerClearance + DotWidth * .5f;
+            float last = distance - clearance - DotWidth * .5f;
+            if (distance < .001f || last < first)
+            {
+                HideDots();
+                return;
+            }
+            Vector2 axis = delta / distance;
+            color.a *= .8f;
+            int count = Mathf.Min(128, 1 + Mathf.FloorToInt((last - first) / DotSpacing));
+            for (int i = 0; i < count; i++)
+            {
+                LineRenderer dot = GetDot(i);
+                Vector2 center = origin + axis * (first + i * DotSpacing);
+                // Very short segment with rounded caps gives a near-circular dot.
+                dot.SetPosition(0, center - axis * .006f);
+                dot.SetPosition(1, center + axis * .006f);
+                dot.startColor = dot.endColor = color;
+                dot.enabled = true;
+            }
+            HideDots(count);
+        }
+
+        private void OnDisable()
+        {
+            HideDots();
+            if (ring != null) ring.enabled = false;
+            if (directionLine != null) directionLine.enabled = false;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (LineRenderer dot in dots)
+                if (dot != null) Destroy(dot.gameObject);
+            dots.Clear();
+        }
+
         private void LateUpdate()
         {
             Vector2 cursor = input.SampleCursor();
@@ -20,13 +96,13 @@ namespace ColdBrewCase
                 !game.IsActionPaused &&
                 !input.PointerOverUI;
 
-            // CBC-L00-DOOR-FIX-v1
-            // Keep aim sampling, hit preview and the aiming ring; hide only the long tether in Level 00.
+            // Keep the aim sampling, hit preview and ring in every level.
             ring.enabled = visible;
-            directionLine.enabled = visible && !LevelNavigation.IsLevelZero;
+            directionLine.enabled = false;
 
             if (!visible)
             {
+                HideDots();
                 net.ClearDisplayedAim();
                 net.hud.ThiefInNetRange = false;
                 return;
@@ -100,15 +176,14 @@ namespace ColdBrewCase
                 );
             }
 
-            directionLine.positionCount = 2;
-            directionLine.SetPosition(0, net.player.position);
-            directionLine.SetPosition(1, end);
+            // Stop the dotted guide at the displayed circle's near edge.
+            // When the ring becomes an X, stop just before the X instead.
+            bool blocked = net.Ready && hit.collider != null && !unknownThief &&
+                (target != game.thief || !target.CanBeCaptured);
+            DrawDots(net.player.position, end, blocked ? .22f : radius, color);
 
             // A blocked path ends with an X.
-            if (net.Ready &&
-                hit.collider != null &&
-                !unknownThief &&
-                (target != game.thief || !target.CanBeCaptured))
+            if (blocked)
             {
                 ring.loop = false;
                 ring.positionCount = 5;

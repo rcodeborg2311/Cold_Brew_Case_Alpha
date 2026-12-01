@@ -1,3 +1,4 @@
+// CBC-FourCaseCampaign-v1
 // ColdBrew Compact HUD v1
 // ColdBrew Enter Start v1
 // ColdBrew unified gameplay UI v2
@@ -829,7 +830,7 @@ namespace ColdBrewCase
 
                 Fill(new Rect(420, 220, 440, 170 + buttonCount * 70), panel);
 
-                string result = game.State == RoundState.Won ? "Thief caught!" :
+                string result = game.State == RoundState.Won ? (LevelNavigation.IsLevelZero ? "Tutorial complete!" : "Thief caught!") :
 
                     game.State == RoundState.Lost ? game.Outcome == "NoNets" ? "Out of nets" : "Escaped!" : "Paused";
 
@@ -838,7 +839,7 @@ namespace ColdBrewCase
                 if (!terminal) GUI.Label(new Rect(450, 295, 380, 35), "Timers keep running", small);
                 // Make it clear the player won: they caught the thief, not the other way round.
                 else if (game.State == RoundState.Won)
-                    GUI.Label(new Rect(450, 295, 380, 35), offerNext ? "You got the thief! Move on to the next level." : "You got the thief! Great work, detective.", small);
+                    GUI.Label(new Rect(450, 295, 380, 35), LevelNavigation.IsLevelZero ? "Ready for your first case." : offerNext ? "Case cleared! Continue to the next case." : LevelNavigation.CompletedCaseCount == LevelNavigation.CaseCount ? "All four cases cleared!" : "Case cleared!", small);
 
                 if (GUI.Button(new Rect(480, 350, 320, 55), terminal ? "Restart" : "Resume", button))
 
@@ -854,7 +855,7 @@ namespace ColdBrewCase
 
                 if (offerNext && GUI.Button(new Rect(480, 490, 320, 55),
 
-                    string.IsNullOrEmpty(game.nextSceneLabel) ? "Next level" : game.nextSceneLabel, button))
+                    LevelNavigation.IsLevelZero ? "Start Case 01" : "Next case", button))
 
                     game.LoadNextScene();
 

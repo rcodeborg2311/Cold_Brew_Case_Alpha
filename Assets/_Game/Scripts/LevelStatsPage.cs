@@ -1,3 +1,4 @@
+// CBC-FourCaseCampaign-v1
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -160,7 +161,7 @@ namespace ColdBrewCase
         private static string LevelName()
         {
             string scene = SceneManager.GetActiveScene().name;
-            return scene.StartsWith("Level") && int.TryParse(scene.Substring(5), out int n) ? "Level " + n : scene;
+            return scene == "Level00" ? "Tutorial" : scene.StartsWith("Level") && int.TryParse(scene.Substring(5), out int n) ? "Case " + n.ToString("00") : scene;
         }
 
         private void Row(Rect panel, int index, SymbolKind icon, Color iconColor, string key, string value)
@@ -201,7 +202,7 @@ namespace ColdBrewCase
             Fill(new Rect(panel.x, panel.y, panel.width, 5), accent);
 
             heading.normal.textColor = accent;
-            string result = won ? "Thief caught!" : game.Outcome == "NoNets" ? "Out of nets" : "Escaped!";
+            string result = won ? (LevelNavigation.IsLevelZero ? "Tutorial complete!" : "Thief caught!") : game.Outcome == "NoNets" ? "Out of nets" : "Escaped!";
             GUI.Label(new Rect(panel.x, panel.y + 18, panel.width, 50), result, heading);
             GUI.Label(new Rect(panel.x, panel.y + 66, panel.width, 30), LevelName() + "  -  your stats this round", subheading);
 
@@ -231,7 +232,7 @@ namespace ColdBrewCase
             if (Button(new Rect(x + (width + gap), y, width, 52), "Restart", cyan, background)) game.Restart();
             if (Button(new Rect(x + (width + gap) * 2, y, width, 52), "Home", cardHover, Color.white)) game.ReturnHome();
             if (offerNext && Button(new Rect(x + (width + gap) * 3, y, width, 52),
-                string.IsNullOrEmpty(game.nextSceneLabel) ? "Next level" : game.nextSceneLabel, green, background))
+                LevelNavigation.IsLevelZero ? "Start Case 01" : "Next case", green, background))
                 game.LoadNextScene();
 
             GUI.matrix = old;

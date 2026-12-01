@@ -1,3 +1,4 @@
+// CBC-FourCaseCampaign-v1
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -140,7 +141,7 @@ namespace ColdBrewCase
         }
 
         private static string LevelLabel(string level) =>
-            level.StartsWith("Level") && int.TryParse(level.Substring(5), out int n) ? "Level " + n : level;
+            level == "Level00" ? "Tutorial" : level.StartsWith("Level") && int.TryParse(level.Substring(5), out int n) ? "Case " + n.ToString("00") : level;
 
         private void Summarise()
         {
