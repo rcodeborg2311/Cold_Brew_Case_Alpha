@@ -84,10 +84,22 @@ namespace ColdBrewCase
 
         private void OnCoffeeDrunk(RoomId sourceRoom, int remainingCoffee)
         {
-            if (guardType != GuardType.DoorWatcher || watcherPhase != WatcherPhase.WatchingDoor ||
+            // CBC-L00-DOOR-FIX-v1
+            if (guardType != GuardType.DoorWatcher ||
                 tag == null || tag.rooms == null || watchedDoor == null) return;
+            bool tutorialDoor = LevelNavigation.IsLevelZero && sourceRoom == RoomId.TrainingStart &&
+                tag.Room == RoomId.Corridor;
+            if (!tutorialDoor && watcherPhase != WatcherPhase.WatchingDoor) return;
             // Only a scan aimed at this guard's neighboring room unlocks its turning cycle.
             if (sourceRoom == tag.Room || tag.rooms.LookingAt != tag.Room) return;
+            // A successful retry in the tutorial also restarts the safe-turn window,
+            // including if the watcher was still returning home after a failed attempt.
+            if (tutorialDoor && watcherPhase != WatcherPhase.WatchingDoor)
+            {
+                watcherPhase = WatcherPhase.TurningAway;
+                watcherWait = 0f;
+                return;
+            }
             // Let an aimed coffee scan open a brief route past this guard now.
             watcherPhase = cycleWithoutScan ? WatcherPhase.TurningAway : WatcherPhase.Delay;
             watcherWait = cycleWithoutScan ? 0f : Mathf.Max(0f, lookAtDoorSeconds);

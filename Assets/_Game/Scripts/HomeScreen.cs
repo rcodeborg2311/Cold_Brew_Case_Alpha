@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace ColdBrewCase
 {
+    // Home presentation only. All saved progress and existing scene-loading APIs are retained.
     public sealed class HomeScreen : MonoBehaviour
     {
         public const string ScenePath = "Assets/_Game/Scenes/Home.unity";
@@ -15,18 +16,25 @@ namespace ColdBrewCase
         [Tooltip("Shown at the bottom of the home screen. Put your team name here.")]
         public string credit = "Bob The Builder";
 
-        private GUIStyle title, subtitle, story, small, cardTitle, cardTag, playLabel, plain, rowKey, rowText;
-        private bool loading, showingHowToPlay;
+        private static readonly string[] Paths = { LevelZeroPath, LevelOnePath, LevelTwoPath, LevelThreePath, LevelFourPath };
+        private static readonly string[] Names = { "Training", "First Pursuit", "Two-Floor Pursuit", "The Hideout Hunt", "Double Pursuit" };
+        private static readonly Color Ink = new Color32(16, 25, 28, 255);
+        private static readonly Color Surface = new Color32(28, 44, 48, 255);
+        private static readonly Color Hover = new Color32(35, 62, 67, 255);
+        private static readonly Color Rule = new Color32(50, 68, 72, 255);
+        private static readonly Color Gold = new Color32(209, 173, 107, 255);
+        private static readonly Color Paper = new Color32(238, 233, 221, 255);
+        private static readonly Color Muted = new Color32(143, 177, 173, 255);
+        private static readonly Color Dim = new Color32(52, 75, 77, 255);
+        private static readonly Color Green = new Color32(142, 211, 171, 255);
+        private enum Page { Main, Cases, Controls }
+        private Page page;
+        private bool loading;
         private string message = "";
-
-        private static readonly Color background = new Color(.04f, .06f, .08f);
-        private static readonly Color cardColor = new Color(.08f, .12f, .15f);
-        private static readonly Color cardHover = new Color(.12f, .17f, .21f);
-        private static readonly Color cyan = new Color(.2f, .8f, .8f);
-        private static readonly Color orange = new Color(1f, .7f, .3f);
-        private static readonly Color green = new Color(.4f, .95f, .55f);
-        private static readonly Color muted = new Color(.7f, .77f, .82f);
         private PlaytestStatsPage statsPage;
+        private Texture2D detectiveSip;
+        private double animationStart;
+        private GUIStyle plain, label, bold, large, heading, small, tiny, right, centered;
 
         public static bool TryLoad(string path)
         {
@@ -36,9 +44,8 @@ namespace ColdBrewCase
             return true;
         }
 
-        // Called by GameManager when a level is won. Keeps the most time left as the best result.
+        // Keep the exact key used by LevelNavigation and existing player saves.
         private static string BestKey(string scenePath) => "ColdBrewCase.Best." + scenePath;
-
         public static void RecordWin(string scenePath, float secondsLeft)
         {
             string key = BestKey(scenePath);
@@ -48,7 +55,6 @@ namespace ColdBrewCase
                 PlayerPrefs.Save();
             }
         }
-
         private static bool TryGetBest(string scenePath, out float secondsLeft)
         {
             string key = BestKey(scenePath);
@@ -56,199 +62,240 @@ namespace ColdBrewCase
             return PlayerPrefs.HasKey(key);
         }
 
+        private void Awake()
+        {
+            statsPage = FindFirstObjectByType<PlaytestStatsPage>();
+            detectiveSip = Resources.Load<Texture2D>("ColdBrewHome/DetectiveSip");
+            animationStart = Time.realtimeSinceStartupAsDouble;
+        }
+
         private void Play(string path)
         {
             if (loading) return;
             loading = true;
-            if (TryLoad(path)) return;
+            message = "";
+            // Use the same existing progression gate as the pause menu.
+            if (LevelNavigation.TryVisit(path)) return;
             loading = false;
-            message = "This level is unavailable. Add all levels to the build scene list.";
+            message = LevelNavigation.IsUnlocked(path)
+                ? "This level is unavailable. Check the build scene list."
+                : "Complete the previous case to unlock this one.";
         }
 
+        private static GUIStyle Make(int size, FontStyle weight, TextAnchor alignment)
+        {
+            return new GUIStyle(GUI.skin.label)
+            {
+                fontSize = size, fontStyle = weight, alignment = alignment,
+                wordWrap = false, clipping = TextClipping.Clip,
+                padding = new RectOffset(0, 0, 0, 0)
+            };
+        }
         private void Styles()
         {
-            if (title != null) return;
-            title = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 56,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter
-            };
-            title.normal.textColor = Color.white;
-            subtitle = new GUIStyle(title) { fontSize = 24, fontStyle = FontStyle.Normal };
-            story = new GUIStyle(subtitle) { fontSize = 21, wordWrap = true };
-            story.normal.textColor = new Color(.88f, .91f, .94f);
-            small = new GUIStyle(subtitle) { fontSize = 18, wordWrap = true };
-            small.normal.textColor = muted;
-            cardTitle = new GUIStyle(title) { fontSize = 34 };
-            cardTag = new GUIStyle(small) { fontSize = 16, wordWrap = false };
-            playLabel = new GUIStyle(title) { fontSize = 24 };
-            playLabel.normal.textColor = background;
+            if (label != null) return;
             plain = new GUIStyle();
-            rowKey = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-            rowKey.normal.textColor = Color.white;
-            rowText = new GUIStyle(rowKey) { fontSize = 17, fontStyle = FontStyle.Normal, wordWrap = true };
-            rowText.normal.textColor = muted;
+            label = Make(20, FontStyle.Normal, TextAnchor.MiddleLeft);
+            bold = Make(19, FontStyle.Bold, TextAnchor.MiddleLeft);
+            large = Make(68, FontStyle.Bold, TextAnchor.MiddleLeft);
+            heading = Make(38, FontStyle.Bold, TextAnchor.MiddleLeft);
+            small = Make(16, FontStyle.Normal, TextAnchor.MiddleLeft);
+            tiny = Make(12, FontStyle.Bold, TextAnchor.MiddleLeft);
+            right = Make(13, FontStyle.Normal, TextAnchor.MiddleRight);
+            centered = Make(16, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
-
         private static void Fill(Rect rect, Color color)
         {
-            Color old = GUI.color;
+            if (Event.current.type != EventType.Repaint) return;
+            Color previous = GUI.color;
             GUI.color = color;
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
+        private static void Text(Rect rect, string value, GUIStyle style, Color color)
+        {
+            style.normal.textColor = color;
+            GUI.Label(rect, value ?? "", style);
+        }
+        private bool Action(Rect rect, string caption, bool primary = false, string detail = "", bool available = true)
+        {
+            bool previous = GUI.enabled;
+            bool active = previous && available && !loading;
+            bool over = active && rect.Contains(Event.current.mousePosition);
+            Fill(rect, primary ? (over ? Color.Lerp(Gold, Paper, .22f) : Gold) : over ? Hover : Surface);
+            if (!primary) Fill(new Rect(rect.x, rect.y, rect.width, 1f), Rule);
+            Color ink = primary ? Ink : available ? Paper : Muted;
+            Text(new Rect(rect.x + 20, rect.y, rect.width - 36, rect.height), caption, bold, ink);
+            if (primary)
+            {
+                // Simple arrow, no external icon or font dependency.
+                for (int i = 0; i < 12; i++)
+                {
+                    float half = (12 - i) * .58f;
+                    Fill(new Rect(rect.xMax - 34 + i, rect.center.y - half, 1.3f, half * 2), Ink);
+                }
+            }
+            else if (!string.IsNullOrEmpty(detail))
+                Text(new Rect(rect.x + 20, rect.y, rect.width - 40, rect.height), detail, right, Muted);
+            GUI.enabled = active;
+            bool pressed = GUI.Button(rect, GUIContent.none, plain);
+            GUI.enabled = previous;
+            return pressed;
+        }
+        private void Show(Page next)
+        {
+            page = next;
+            message = "";
+        }
+        // A single sprite sheet: idle, raise cup, sip, lower cup with red eyes, hold.
+        // Independent of all gameplay, input, and coffee inventory.
+        private void DrawDetective()
+        {
+            if (detectiveSip == null || Event.current.type != EventType.Repaint) return;
+            float t = (float)((Time.realtimeSinceStartupAsDouble - animationStart) % 6.4d);
+            int frame;
+            if (t < 1.0f) frame = 0;
+            else if (t < 1.8f) frame = Mathf.Clamp(1 + Mathf.FloorToInt((t - 1f) / .8f * 6f), 1, 6);
+            else if (t < 2.5f) frame = 6;
+            else if (t < 3.3f) frame = Mathf.Clamp(7 + Mathf.FloorToInt((t - 2.5f) / .8f * 6f), 7, 12);
+            else if (t < 5.8f) frame = 13 + Mathf.FloorToInt((t - 3.3f) * 3f) % 3;
+            else frame = 0;
+            Rect uv = new Rect((frame % 4) * .25f, 1f - (frame / 4 + 1) * .25f, .25f, .25f);
+            Color old = GUI.color;
+            GUI.color = Color.white;
+            GUI.DrawTextureWithTexCoords(new Rect(651, 105, 512, 512), detectiveSip, uv, true);
             GUI.color = old;
         }
-
-        // A whole card is one big button: hover lightens it, click anywhere plays the level.
-        private void LevelCard(Rect card, Color accent, string name, string place, string tag, string scenePath,
-            bool showBestTime = true)
+        private void DrawMain()
         {
-            bool hover = !loading && !showingHowToPlay && card.Contains(Event.current.mousePosition);
-            Fill(card, hover ? cardHover : cardColor);
-            Fill(new Rect(card.x, card.y, card.width, 5), accent);
-
-            GUI.Label(new Rect(card.x, card.y + 22, card.width, 45), name, cardTitle);
-            GUI.Label(new Rect(card.x, card.y + 70, card.width, 28), place, small);
-            cardTag.normal.textColor = accent;
-            GUI.Label(new Rect(card.x, card.y + 100, card.width, 26), tag, cardTag);
-
-            if (TryGetBest(scenePath, out float best))
+            Fill(new Rect(0, 0, 1280, 720), Ink);
+            Fill(new Rect(90, 58, 96, 3), Gold);
+            Text(new Rect(86, 140, 560, 90), "COLD BREW", large, Gold);
+            Text(new Rect(86, 214, 560, 90), "CASE", large, Paper);
+            Text(new Rect(90, 308, 510, 40), "A stealth detective game", label, Muted);
+            DrawDetective();
+            if (Action(new Rect(90, 377, 398, 58), "START GAME", true)) { Play(LevelZeroPath); return; }
+            if (Action(new Rect(90, 447, 193, 47), "CASE FILES")) Show(Page.Cases);
+            if (Action(new Rect(295, 447, 193, 47), "HOW TO PLAY")) Show(Page.Controls);
+            if (Action(new Rect(90, 509, 398, 47), "ANALYTICS"))
             {
-                cardTag.normal.textColor = Color.white;
-                GUI.Label(new Rect(card.x, card.y + 128, card.width, 24), showBestTime ?
-                    "Cleared  -  best: " + Mathf.CeilToInt(best) + "s left" : "Cleared", cardTag);
+                if (statsPage != null) { message = ""; statsPage.Open(); }
+                else message = "Analytics page is unavailable.";
             }
-
-            Rect play = new Rect(card.x + 40, card.y + card.height - 66, card.width - 80, 46);
-            Fill(play, hover ? Color.Lerp(accent, Color.white, .25f) : accent);
-            GUI.Label(play, "Play", playLabel);
-
-            bool enabled = GUI.enabled;
-            GUI.enabled = enabled && !loading && !showingHowToPlay;
-            if (GUI.Button(card, GUIContent.none, plain)) Play(scenePath);
-            GUI.enabled = enabled;
-        }
-
-        private void Tip(float x, SymbolKind kind, Color color, string text)
-        {
-            GameSymbols.Draw(new Rect(x, 603, 26, 26), kind, color);
-            GUIStyle left = new GUIStyle(small) { alignment = TextAnchor.MiddleLeft, wordWrap = false };
-            GUI.Label(new Rect(x + 34, 598, 260, 36), text, left);
-        }
-
-        private void DrawHowToPlay()
-        {
-            Fill(new Rect(0, 0, 1280, 720), new Color(0, 0, 0, .7f));
-            Rect panel = new Rect(290, 80, 700, 560);
-            Fill(panel, cardColor);
-            Fill(new Rect(panel.x, panel.y, panel.width, 5), cyan);
-            GUI.Label(new Rect(panel.x, panel.y + 20, panel.width, 50), "How to Play", new GUIStyle(title) { fontSize = 34 });
-            GUI.Label(new Rect(panel.x + 40, panel.y + 72, panel.width - 80, 50),
-                "Your goal: catch every thief with a net before time runs out.", story);
-            string[,] rows =
+            int completed = 0;
+            for (int i = 0; i < Paths.Length; i++)
             {
-                { "WASD / Arrows", "Move" },
-                { "Footprints", "Step on them to hear which way the thief went" },
-                { "Coffee  +  F", "Pick up coffee, then press F to scan the next room for the thief" },
-                { "Mouse + Click", "Aim and throw a net (you only have a few)" },
-                { "Space", "Push a guard out of your way (costs time)" },
-                { "Guards", "Stay out of their view cones - getting spotted costs time" },
-                { "P / II", "Pause" },
+                bool done = LevelNavigation.IsCompleted(Paths[i]);
+                if (done) completed++;
+                Fill(new Rect(90 + i * 35, 625, 28, 4), done ? Gold : Dim);
+            }
+            Text(new Rect(90, 587, 398, 30), "CASES CLEARED  " + completed + " / " + Paths.Length, tiny, Muted);
+            Fill(new Rect(90, 660, 1100, 1), Rule);
+            Text(new Rect(90, 667, 700, 32), credit, small, Muted);
+            if (loading || message.Length > 0)
+            {
+                Fill(new Rect(86, 577, 530, 66), Ink);
+                Text(new Rect(90, 577, 526, 60), loading ? "Loading..." : message, small, Gold);
+            }
+        }
+        private void PageHeader(string title, string description)
+        {
+            Fill(new Rect(0, 0, 1280, 720), Ink);
+            Fill(new Rect(68, 53, 4, 28), Gold);
+            Text(new Rect(84, 52, 680, 30), "COLD BREW CASE", tiny, Gold);
+            Text(new Rect(68, 100, 900, 60), title, heading, Paper);
+            Text(new Rect(68, 163, 900, 30), description, small, Muted);
+            if (Action(new Rect(1032, 55, 180, 46), "BACK")) Show(Page.Main);
+            Fill(new Rect(68, 206, 1144, 1), Rule);
+            Fill(new Rect(68, 665, 1144, 1), Rule);
+            Text(new Rect(68, 670, 750, 32), "ESC  /  BACK TO HOME", tiny, Muted);
+            Text(new Rect(750, 670, 462, 32), credit, right, Muted);
+        }
+        private void DrawCases()
+        {
+            PageHeader("Case files", "Complete each case to unlock the next.");
+            for (int i = 0; i < Paths.Length; i++)
+            {
+                string path = Paths[i];
+                bool unlocked = LevelNavigation.IsUnlocked(path);
+                bool available = LevelNavigation.CanVisit(path);
+                bool cleared = TryGetBest(path, out float best);
+                float y = 222 + i * 82;
+                Rect r = new Rect(68, y, 1144, 70);
+                bool hover = available && !loading && r.Contains(Event.current.mousePosition);
+                Fill(r, hover ? Hover : Surface);
+                Fill(new Rect(r.x, r.y, 4, r.height), unlocked ? Gold : Dim);
+                Text(new Rect(90, y, 75, 70), i.ToString("00"), heading, unlocked ? Gold : Muted);
+                Text(new Rect(184, y + 5, 410, 34), Names[i], bold, unlocked ? Paper : Muted);
+                Text(new Rect(184, y + 38, 410, 24), i == 0 ? "Untimed training" : "Timed mission", small, Muted);
+                string state = !unlocked ? "LOCKED" : !available ? "NOT IN BUILD" : cleared ? "CLEARED" : "AVAILABLE";
+                Text(new Rect(640, y + 8, 330, 27), state, tiny, !unlocked || !available ? Muted : cleared ? Green : Gold);
+                if (cleared && i > 0)
+                    Text(new Rect(640, y + 35, 330, 25), "Best: " + Mathf.CeilToInt(best) + "s left", small, Muted);
+                if (Action(new Rect(1007, y + 12, 184, 46), available ? "PLAY" : "LOCKED", available, "", available)) { Play(path); return; }
+            }
+            if (message.Length > 0) Text(new Rect(68, 634, 1144, 30), message, small, Gold);
+        }
+        private void DrawControls()
+        {
+            PageHeader("Field guide", "Catch every thief before time runs out.");
+            string[,] controls = {
+                { "WASD / ARROWS", "Move the detective" },
+                { "FOOTPRINTS", "Step on the clue to hear the thief's direction" },
+                { "F", "Drink coffee to scan a neighboring room; press again to stop" },
+                { "MOUSE + CLICK", "Aim and throw a net" },
+                { "GUARDS", "Avoid their vision cones" },
+                { "P / II", "Pause and navigate between unlocked levels" },
+                { "ENTER", "Start the hunt or continue a tutorial prompt" },
             };
-            for (int i = 0; i < rows.GetLength(0); i++)
+            for (int i = 0; i < controls.GetLength(0); i++)
             {
-                float y = panel.y + 140 + i * 46;
-                GUI.Label(new Rect(panel.x + 40, y, 190, 40), rows[i, 0], rowKey);
-                GUI.Label(new Rect(panel.x + 240, y, panel.width - 280, 40), rows[i, 1], rowText);
+                float y = 220 + i * 52;
+                Fill(new Rect(68, y, 1144, 46), Surface);
+                Fill(new Rect(82, y + 7, 240, 32), Ink);
+                Text(new Rect(96, y + 7, 214, 32), controls[i,0], tiny, Gold);
+                Text(new Rect(350, y, 840, 46), controls[i,1], label, Paper);
             }
-            Rect close = new Rect(panel.x + 230, panel.y + panel.height - 76, 240, 52);
-            bool hover = close.Contains(Event.current.mousePosition);
-            Fill(close, hover ? Color.Lerp(cyan, Color.white, .25f) : cyan);
-            GUI.Label(close, "Got it", playLabel);
-            if (GUI.Button(close, GUIContent.none, plain)) showingHowToPlay = false;
         }
-
-    private void Awake()
-    {
-        statsPage = FindFirstObjectByType<PlaytestStatsPage>();
-    }
-    private void OnGUI()
-    {
-        Styles();
-
-        Matrix4x4 old = GUI.matrix;
-        bool enabled = GUI.enabled;
-
-        Fill(new Rect(0, 0, Screen.width, Screen.height), background);
-
-        float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
-        Vector3 offset = new Vector3(
-            (Screen.width - 1280f * scale) / 2f,
-            (Screen.height - 720f * scale) / 2f,
-            0
-        );
-
-        GUI.matrix = Matrix4x4.TRS(
-            offset, Quaternion.identity, new Vector3(scale, scale, 1)
-        );
-        if (statsPage != null && statsPage.IsOpen)
+        private void OnGUI()
         {
-            statsPage.Draw();
-            GUI.matrix = old;
-            GUI.enabled = enabled;
-            return;
+            Styles();
+            Matrix4x4 previousMatrix = GUI.matrix;
+            bool previousEnabled = GUI.enabled;
+            try
+            {
+                GUI.matrix = Matrix4x4.identity;
+                Fill(new Rect(0, 0, Screen.width, Screen.height), Ink);
+                float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+                if (scale <= 0) return;
+                Vector3 offset = new Vector3((Screen.width - 1280f * scale) / 2f, (Screen.height - 720f * scale) / 2f, 0f);
+                GUI.matrix = Matrix4x4.TRS(offset, Quaternion.identity, new Vector3(scale, scale, 1f));
+                if (statsPage != null && statsPage.IsOpen)
+                {
+                    // Keep the existing dashboard and Google Sheet integration untouched.
+                    Fill(new Rect(0, 0, 1280, 720), new Color(.04f, .06f, .08f));
+                    statsPage.Draw();
+                    return;
+                }
+                Event e = Event.current;
+                if (page != Page.Main && e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)
+                {
+                    Show(Page.Main);
+                    e.Use();
+                }
+                switch (page)
+                {
+                    case Page.Cases: DrawCases(); break;
+                    case Page.Controls: DrawControls(); break;
+                    default: DrawMain(); break;
+                }
+            }
+            finally
+            {
+                GUI.matrix = previousMatrix;
+                GUI.enabled = previousEnabled;
+            }
         }
-        GUI.Label(
-            new Rect(180, 220, 920, 100),
-            "COLD BREW CASE",
-            title
-        );
-
-        // Start Game button
-Rect startButton = new Rect(440, 360, 400, 75);
-bool hover = !loading && startButton.Contains(Event.current.mousePosition);
-
-Fill(startButton, hover ? Color.Lerp(green, Color.white, .2f) : green);
-GUI.Label(startButton, "START GAME", playLabel);
-
-GUI.enabled = enabled && !loading;
-
-if (GUI.Button(startButton, GUIContent.none, plain))
-    Play(LevelZeroPath);
-
-// Analytics button
-Rect analyticsButton = new Rect(440, 455, 400, 65);
-bool analyticsHover = !loading && analyticsButton.Contains(Event.current.mousePosition);
-
-Fill(analyticsButton, analyticsHover ? Color.Lerp(cyan, Color.white, .2f) : cyan);
-GUIStyle analyticsLabel = new GUIStyle(playLabel);
-analyticsLabel.fontSize = 21;
-GUI.Label(analyticsButton, "ANALYTICS", analyticsLabel);
-
-if (GUI.Button(analyticsButton, GUIContent.none, plain))
-{
-    if (statsPage != null)
-        statsPage.Open();
-    else
-        message = "Analytics page is unavailable.";
+        private void OnDestroy() => GameSymbols.Cleanup();
+    }
 }
-
-GUI.enabled = enabled;
-
-        if (loading || message.Length > 0)
-        {
-            GUI.Label(
-                new Rect(160, 510, 960, 45),
-                loading ? "Loading..." : message,
-                small
-            );
-        }
-        
-
-        GUI.matrix = old;
-        GUI.enabled = enabled;
-    }
-
-            private void OnDestroy() => GameSymbols.Cleanup();
-        }
-    }

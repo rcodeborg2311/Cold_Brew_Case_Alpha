@@ -168,7 +168,7 @@ namespace ColdBrewCase
             float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5f);
             gateBeams[0].SetColor(new Color(1f, .76f, .26f, (.15f + .2f * pulse) * gateAmount));
             gateBeams[1].SetColor(new Color(1f, .76f, .26f, (.55f + .3f * pulse) * gateAmount));
-            gateBeams[2].SetColor(new Color(1f, .95f, .8f, .95f * gateAmount));
+            gateBeams[2].SetVisible(false);
         }
 
         private void OnGUI()
@@ -205,13 +205,8 @@ namespace ColdBrewCase
         private void Update()
         {
             UpdateGate();
-            // The doorway pause ends only with F, which drinks the coffee right away.
-            if (game.TipTitle == "Scan" && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
-            {
-                game.CloseTip();
-                heat.PressCoffee();
-                return;
-            }
+            // CBC-L00-DOOR-FIX-v1
+            // PlayerInputRouter handles the forced F prompt in the normal input callback.
             if (game.IsActionPaused) return;
             if (!gateTried && game.State == RoundState.Playing) { gateTried = true; BuildGate(); gateClosed = true; gateAmount = 1f; }
             if (game.State == RoundState.Opening)

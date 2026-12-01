@@ -40,6 +40,9 @@ namespace ColdBrewCase
             if (!inventory.Consume()) { hud.Show("Collect coffee"); return; }
             Active = true;
             endsAt = Clock.Now + tuning.heatSeconds;
+            // CBC-L00-DOOR-FIX-v1
+            // Select before notifying the door watcher, not one frame later.
+            rooms.SelectTutorialCorridor();
             CoffeeDrunk?.Invoke(rooms.Current, inventory.Count);
             hud.Show("Scanning   F: stop");
         }

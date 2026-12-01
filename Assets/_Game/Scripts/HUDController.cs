@@ -722,7 +722,6 @@ namespace ColdBrewCase
 
                 { "Mouse + Click", "Aim and throw a net (you only have a few)" },
 
-                { "Space", "Push a guard out of your way (costs time)" },
 
                 { "P / II", "Pause" },
 

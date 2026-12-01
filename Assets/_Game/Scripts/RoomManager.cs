@@ -57,8 +57,28 @@ namespace ColdBrewCase
             CurrentChanged?.Invoke(Current);
         }
 
+        // CBC-L00-DOOR-FIX-v1
+        // The Street has just one exit. During the forced coffee lesson, the mouse
+        // may be over the tutorial UI, so it must not determine the doorway target.
+        public bool SelectTutorialCorridor()
+        {
+            if (!LevelNavigation.IsLevelZero || Current != RoomId.TrainingStart) return false;
+            RoomZone current = Get(Current);
+            if (current == null || current.neighbors == null) return false;
+            foreach (RoomZone neighbor in current.neighbors)
+            {
+                if (neighbor == null || neighbor.id != RoomId.Corridor) continue;
+                LookingAt = neighbor.id;
+                return true;
+            }
+            return false;
+        }
+
         private void RefreshLook()
         {
+            // Hold this one tutorial target while scanning the Street. Normal mouse
+            // selection resumes in the corridor and in every other level.
+            if (heat != null && heat.Active && SelectTutorialCorridor()) return;
             if (input == null) return;
             Vector2 aim = input.SampleCursor() - (Vector2)player.position;
             if (input.PointerOverUI) return;

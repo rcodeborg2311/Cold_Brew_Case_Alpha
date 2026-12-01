@@ -64,7 +64,8 @@ namespace ColdBrewCase
             if (camera != null && game.TipTitle == "Scan")
             {
                 // Forced use: this pause only ends when the player presses F (LevelZeroTutorial drinks the coffee).
-                DrawScan(game, camera);
+                // CBC-L00-DOOR-FIX-v1
+                // The existing F button is sufficient; no animated lines across the room.
                 PromptUI.Continue(650f, "DRINK COFFEE", 420f, "F");
                 return false;
             }
@@ -144,44 +145,27 @@ namespace ColdBrewCase
 
         private static void DrawNet(GameManager game)
         {
-            float t = (float)((Time.realtimeSinceStartupAsDouble - netDemoStart) % 3.2d);
-            t = Mathf.Max(0f, t);
-            float aim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .15f) / .95f));
-            bool clicked = t >= 1.18f && t < 1.58f;
-            bool launch = t >= 1.20f;
+            float t = Mathf.Max(0f, (float)((Time.realtimeSinceStartupAsDouble - netDemoStart) % 3.2d));
+            float aim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .2f) / .95f));
+            bool clicked = t >= 1.2f && t < 1.55f;
 
-            // Higher, smaller, cleaner inset that sits above the room play space.
+            // Compact demo in the original high inset. No aim trail, rotated
+            // strokes, traveling grid, or duplicate nets on the game world.
             Rect box = new Rect(462, 96, 356, 114);
-            Fill(new Rect(box.x - 2, box.y - 2, box.width + 4, box.height + 4), Cyan);
             Fill(box, Panel);
-            GUI.Label(new Rect(box.x, box.y + 6, box.width, 24), "Net", Style(22, White));
-
-            Vector2 player = new Vector2(box.x + 50f, box.y + 72f);
-            Vector2 thief = new Vector2(box.x + box.width - 52f, box.y + 72f);
-            Vector2 aimStart = player + new Vector2(22f, -4f);
-            Vector2 cursor = Vector2.Lerp(aimStart, thief + new Vector2(-6f, -2f), aim);
-
-            // Minimal scene: player, thief, one aim path, one cursor, one net.
-            Disk(player, 13f, Cyan);
-            Disk(thief, 13f, ThiefPink);
-            DottedLine(player + new Vector2(16f, 0f), thief - new Vector2(16f, 0f), new Color(Cyan.r, Cyan.g, Cyan.b, .55f));
-            Cursor(cursor);
-            DrawMouse(new Vector2(cursor.x + 6f, box.y + 36f), clicked);
-
-            if (launch)
+            Fill(new Rect(box.x, box.y, box.width, 2f), Cyan);
+            GUI.Label(new Rect(box.x, box.y + 5f, box.width, 24f), "Net", Style(22, White));
+            Vector2 player = new Vector2(box.x + 50f, box.y + 77f);
+            Vector2 thief = new Vector2(box.x + box.width - 52f, box.y + 77f);
+            SoftDisk(player, 13f, Cyan);
+            SoftDisk(thief, 13f, ThiefPink);
+            Vector2 mouse = Vector2.Lerp(player + new Vector2(24f, -26f),
+                thief + new Vector2(-28f, -26f), aim);
+            DrawMouse(mouse, clicked);
+            if (t >= 1.38f)
             {
-                float flight = Mathf.Clamp01((t - 1.2f) / .28f);
-                Vector2 netPos = Vector2.Lerp(player, thief, flight);
-                float size = Mathf.Lerp(8f, 18f, flight);
-                DrawNetGrid(netPos, size, White);
-
-                if (flight >= 1f)
-                {
-                    // Hold a single net on the thief instead of repeating or cluttering the room.
-                    DrawNetGrid(thief, 18f, White);
-                    float ring = 19f + 6f * Mathf.Sin(Mathf.Clamp01((t - 1.48f) / .6f) * Mathf.PI);
-                    Ring(thief, ring, new Color(Cyan.r, Cyan.g, Cyan.b, .9f));
-                }
+                // A single stationary net appears over the target after the click.
+                GameSymbols.Draw(new Rect(thief.x - 24f, thief.y - 24f, 48f, 48f), SymbolKind.Net, Cyan);
             }
         }
 

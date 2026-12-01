@@ -50,7 +50,15 @@ namespace ColdBrewCase
             CursorWorld = worldCamera.ScreenToWorldPoint(new Vector3(pixels.x, pixels.y, -worldCamera.transform.position.z));
             return CursorWorld;
         }
-        private void OnCoffee(InputAction.CallbackContext context) => heat.PressCoffee();
+        // CBC-L00-DOOR-FIX-v1
+        private void OnCoffee(InputAction.CallbackContext context)
+        {
+            // One input event closes the forced F prompt and consumes one cup.
+            // Other pauses, other levels, and the ordinary F toggle are unchanged.
+            if (LevelNavigation.IsLevelZero && game.ShowingTip && game.TipTitle == "Scan")
+                game.CloseTip();
+            heat.PressCoffee();
+        }
         private void OnPush(InputAction.CallbackContext context) => push.Use(SampleCursor());
         private void OnNet(InputAction.CallbackContext context)
         {

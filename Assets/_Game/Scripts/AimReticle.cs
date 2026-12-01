@@ -20,7 +20,10 @@ namespace ColdBrewCase
                 !game.IsActionPaused &&
                 !input.PointerOverUI;
 
-            ring.enabled = directionLine.enabled = visible;
+            // CBC-L00-DOOR-FIX-v1
+            // Keep aim sampling, hit preview and the aiming ring; hide only the long tether in Level 00.
+            ring.enabled = visible;
+            directionLine.enabled = visible && !LevelNavigation.IsLevelZero;
 
             if (!visible)
             {
@@ -56,7 +59,7 @@ namespace ColdBrewCase
             if (hit.collider != null && !unknownThief)
                 end = hit.centroid;
 
-            Color color = Color.white;
+            Color color = LevelNavigation.IsLevelZero ? new Color(.25f, .9f, .96f) : Color.white;
 
             if (!net.Ready)
                 color = Color.gray;

@@ -1,0 +1,546 @@
+fileFormatVersion: 2
+guid: 483cf707139469b46a0d60393d70c09f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8992695351177725019
+    second: DetectiveSip_0
+  - first:
+      213: 6236412213668076299
+    second: DetectiveSip_1
+  - first:
+      213: -3340635698174102054
+    second: DetectiveSip_2
+  - first:
+      213: 1003585067225857464
+    second: DetectiveSip_3
+  - first:
+      213: -468422845051981349
+    second: DetectiveSip_4
+  - first:
+      213: 4643376907304259071
+    second: DetectiveSip_5
+  - first:
+      213: 3093699707494252038
+    second: DetectiveSip_6
+  - first:
+      213: -3587622124482413105
+    second: DetectiveSip_7
+  - first:
+      213: -1421238026489852248
+    second: DetectiveSip_8
+  - first:
+      213: 7180260598269823572
+    second: DetectiveSip_9
+  - first:
+      213: 2533981331152560368
+    second: DetectiveSip_10
+  - first:
+      213: 8172325254847303987
+    second: DetectiveSip_11
+  - first:
+      213: 5685034589261679981
+    second: DetectiveSip_12
+  - first:
+      213: 9039941475745144870
+    second: DetectiveSip_13
+  - first:
+      213: -8677581356217875300
+    second: DetectiveSip_14
+  - first:
+      213: 1501982482569629457
+    second: DetectiveSip_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DetectiveSip_0
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 1569
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5abbeb33937833380800000000000000
+      internalID: -8992695351177725019
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_1
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 1569
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0bd79ccddf2c8650800000000000000
+      internalID: 6236412213668076299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_2
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 1569
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad5f75e288da3a1d0800000000000000
+      internalID: -3340635698174102054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_3
+      rect:
+        serializedVersion: 2
+        x: 1627
+        y: 1569
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bd32e92d437ded00800000000000000
+      internalID: 1003585067225857464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_4
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 1057
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd1bffb77e3df79f0800000000000000
+      internalID: -468422845051981349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_5
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 1057
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffd4f1e02b6907040800000000000000
+      internalID: 4643376907304259071
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_6
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 1057
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60ebcea2e770fea20800000000000000
+      internalID: 3093699707494252038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_7
+      rect:
+        serializedVersion: 2
+        x: 1627
+        y: 1057
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcdb4e19fa4363ec0800000000000000
+      internalID: -3587622124482413105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_8
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 545
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ae8bc18b8fb64ce0800000000000000
+      internalID: -1421238026489852248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_9
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 545
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45a4b92b8f865a360800000000000000
+      internalID: 7180260598269823572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_10
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 545
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f0e1d658928a2320800000000000000
+      internalID: 2533981331152560368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_11
+      rect:
+        serializedVersion: 2
+        x: 1627
+        y: 545
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 331902c358ee96170800000000000000
+      internalID: 8172325254847303987
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_12
+      rect:
+        serializedVersion: 2
+        x: 91
+        y: 33
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6d40cc96dc45ee40800000000000000
+      internalID: 5685034589261679981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_13
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 33
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6202c1460e2547d70800000000000000
+      internalID: 9039941475745144870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_14
+      rect:
+        serializedVersion: 2
+        x: 1115
+        y: 33
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c94c4197bb9039780800000000000000
+      internalID: -8677581356217875300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DetectiveSip_15
+      rect:
+        serializedVersion: 2
+        x: 1627
+        y: 33
+        width: 330
+        height: 420
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11f0c6c2c1d18d410800000000000000
+      internalID: 1501982482569629457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DetectiveSip_0: -8992695351177725019
+      DetectiveSip_1: 6236412213668076299
+      DetectiveSip_10: 2533981331152560368
+      DetectiveSip_11: 8172325254847303987
+      DetectiveSip_12: 5685034589261679981
+      DetectiveSip_13: 9039941475745144870
+      DetectiveSip_14: -8677581356217875300
+      DetectiveSip_15: 1501982482569629457
+      DetectiveSip_2: -3340635698174102054
+      DetectiveSip_3: 1003585067225857464
+      DetectiveSip_4: -468422845051981349
+      DetectiveSip_5: 4643376907304259071
+      DetectiveSip_6: 3093699707494252038
+      DetectiveSip_7: -3587622124482413105
+      DetectiveSip_8: -1421238026489852248
+      DetectiveSip_9: 7180260598269823572
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
