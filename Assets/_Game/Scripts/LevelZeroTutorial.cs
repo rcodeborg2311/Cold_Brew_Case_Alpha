@@ -38,7 +38,7 @@ namespace ColdBrewCase
         public string gateDrink = "Press F to drink coffee";
 
         private Vector3 thiefStart;
-        private bool streetShown, hideoutShown, powerUpShown, gateTried, gateClosed;
+        private bool streetShown, hideoutShown, powerUpShown, gateTried, gateClosed, guardShown;
         private GameObject gate;
         private Collider2D gateCollider;
         private GrayboxShape[] gateBeams;
@@ -73,17 +73,38 @@ namespace ColdBrewCase
         {
             rooms.CurrentChanged += OnRoom;
             if (inventory != null) inventory.Changed += OnCoffeeCount;
+            if (heat != null) heat.CoffeeDrunk += OnScan;
         }
 
         private void OnDisable()
         {
             rooms.CurrentChanged -= OnRoom;
             if (inventory != null) inventory.Changed -= OnCoffeeCount;
+            if (heat != null) heat.CoffeeDrunk -= OnScan;
         }
 
+        // First scan: freeze and show the guard popup (the scan reveals the guard in the next room).
+        private void OnScan(RoomId room, int remaining)
+        {
+            if (guardShown || game.State != RoundState.Playing) return;
+            guardShown = true;
+            Level00Presentation.ResetGuardPopup();
+            GuardController target = watcher != null ? watcher : guard;
+            Vector3 at = target != null ? target.transform.position : game.player.transform.position;
+            game.ShowTip("Guard", "", new TipCallout(at, "Guard", TipSide.Above));
+        }
+
+        private int lastCoffeeCount;
+
         // First coffee pickup: freeze and show the power-up screen.
+        // Any pickup in this tutorial also steadies the hands, so after being caught mid-scan
+        // the player can scan again the moment they grab the coffee (no "Wait").
         private void OnCoffeeCount()
         {
+            bool pickedUp = inventory.Count > lastCoffeeCount;
+            lastCoffeeCount = inventory.Count;
+            if (pickedUp && shake != null && shake.IsShaking) shake.Clear();
+
             if (powerUpShown || inventory.Count == 0 || game.State != RoundState.Playing) return;
             powerUpShown = true;
             Level00Presentation.ResetPowerUp();
@@ -173,16 +194,45 @@ namespace ColdBrewCase
 
         private void OnGUI()
         {
-            if (gate == null || !gateClosed || game == null || !game.CanMove) return;
+            if (gate == null || game == null || !game.CanMove || game.ShowingTip) return;
             Camera cam = game.hud != null && game.hud.worldCamera != null ? game.hud.worldCamera : Camera.main;
-            if (cam == null || Vector2.Distance(game.player.transform.position, gate.transform.position) > 3.5f) return;
-            if (gateStyle == null)
-                gateStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            if (cam == null) return;
             Matrix4x4 old = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(Screen.width / 1280f, Screen.height / 720f, 1));
+
+            bool hasCoffee = inventory != null && inventory.Count > 0;
+            bool canScan = hasCoffee && heat != null && !heat.Active && (shake == null || !shake.IsShaking) &&
+                rooms.Current == RoomId.TrainingStart;
+            if (canScan)
+            {
+                // Right after picking up the coffee: show how to aim at the next room and press F.
+                Level00Presentation.DrawAimBanner();
+                Level00Presentation.DrawAimLesson(cam, game.player.transform.position, NextRoomAimPoint());
+            }
+            else if (gateClosed && !hasCoffee &&
+                Vector2.Distance(game.player.transform.position, gate.transform.position) <= 3.5f)
+            {
+                DrawGatePill(cam, gateNeedCoffee);
+            }
+            GUI.matrix = old;
+        }
+
+        // A point just inside the Corridor, past the doorway, for the cursor to aim at.
+        private Vector3 NextRoomAimPoint()
+        {
+            Vector2 door = gate.transform.position;
+            RoomZone corridor = rooms.Get(RoomId.Corridor);
+            if (corridor == null) return door;
+            Vector2 into = (Vector2)corridor.transform.position - door;
+            return into.sqrMagnitude < .01f ? door : door + into.normalized * Mathf.Min(2.5f, into.magnitude);
+        }
+
+        private void DrawGatePill(Camera cam, string text)
+        {
+            if (gateStyle == null)
+                gateStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
             Vector3 p = cam.WorldToScreenPoint(gate.transform.position);
             Vector2 at = new Vector2(p.x * 1280f / Screen.width, (Screen.height - p.y) * 720f / Screen.height);
-            string text = inventory != null && inventory.Count > 0 ? gateDrink : gateNeedCoffee;
             float width = gateStyle.CalcSize(new GUIContent(text)).x + 76f;
             Rect pill = new Rect(Mathf.Clamp(at.x - width / 2f, 10f, 1270f - width), Mathf.Clamp(at.y - 150f, 110f, 560f), width, 50f);
             if (Event.current.type == EventType.Repaint)
@@ -197,7 +247,6 @@ namespace ColdBrewCase
             }
             gateStyle.normal.textColor = Color.white;
             GUI.Label(new Rect(pill.x + 58f, pill.y, pill.width - 62f, pill.height), text, gateStyle);
-            GUI.matrix = old;
         }
 
         private void Start() => thiefStart = game.thief.transform.position;
@@ -205,6 +254,9 @@ namespace ColdBrewCase
         private void Update()
         {
             UpdateGate();
+            // Only one Enter in the tutorial: the "Follow" freeze frame. Skip the extra "Ready? START" screen.
+            if (game.AwaitingHuntStart && !game.ShowingTip && !game.ShowingHowToPlay && !game.ManualPaused)
+                game.ConfirmHuntStart();
             // CBC-L00-DOOR-FIX-v1
             // PlayerInputRouter handles the forced F prompt in the normal input callback.
             if (game.IsActionPaused) return;

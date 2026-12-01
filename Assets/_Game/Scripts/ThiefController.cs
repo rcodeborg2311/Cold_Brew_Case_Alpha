@@ -37,6 +37,11 @@ namespace ColdBrewCase
         public bool NormalVisible => !gone && (captured || escaping || !hidden || SameRoom);
         public bool BeingExtracted => escaping;
 
+        // Speeds for this level, from ThiefSpeedProgression (falls back to the scene values).
+        private float OpeningSpeed => ThiefSpeedProgression.OpeningSpeed(tuning.thiefSpeed);
+
+        private void Awake() => resistSpeed = ThiefSpeedProgression.DodgeSpeed(resistSpeed);
+
         private bool SameRoom
         {
             get
@@ -73,7 +78,7 @@ namespace ColdBrewCase
                 }
                 return;
             }
-            Vector2 step = Vector2.ClampMagnitude(direction, tuning.thiefSpeed * Time.fixedDeltaTime);
+            Vector2 step = Vector2.ClampMagnitude(direction, OpeningSpeed * Time.fixedDeltaTime);
             body.MovePosition(body.position + BodyMover.SafeDelta(body, step, blockers, hits));
         }
 

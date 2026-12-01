@@ -10,5 +10,7 @@ namespace ColdBrewCase
         public bool IsShaking => Remaining > 0f;
         public float Intensity => Mathf.Clamp01(Remaining / Mathf.Max(.1f, tuning.shakeSeconds));
         public void BeginFrom(double scanEndedAt) => endsAt = scanEndedAt + tuning.shakeSeconds;
+        /// <summary>Stops the shaking right away (hands are steady again).</summary>
+        public void Clear() => endsAt = 0d;
     }
 }

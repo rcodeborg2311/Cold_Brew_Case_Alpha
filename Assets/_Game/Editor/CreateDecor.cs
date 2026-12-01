@@ -104,7 +104,7 @@ namespace ColdBrewCase.EditorTools
         {
             BeginDecor();
             Rug(new Vector2(6.5f, 2.2f), new Vector2(3.2f, 2f));
-            Sofa(new Vector2(3, 9.2f));
+            Sofa(new Vector2(1.6f, 9.2f)); // tucked in the corner so it does not cover the STREET label
             Rug(new Vector2(15, 5), new Vector2(3.6f, 2.6f));
             Shelf(new Vector2(12.6f, 9.55f));
             CafeTable(new Vector2(12.2f, 6.8f));
