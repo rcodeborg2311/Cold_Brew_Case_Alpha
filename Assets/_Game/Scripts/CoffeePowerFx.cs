@@ -144,21 +144,31 @@ namespace ColdBrewCase
             GUI.color = old;
         }
 
-        private static void Ring(Vector2 center, float radius, float width, Color color)
+        // A smooth ring drawn from one generated texture: no rotated pieces, so no stray lines.
+        private static Texture2D ringTexture;
+        private static void Ring(Vector2 center, float radius, float width, Color color) => DrawRing(center, radius, color);
+
+        public static void DrawRing(Vector2 center, float radius, Color color)
         {
-            if (Event.current.type != EventType.Repaint) return;
-            const int segments = 40;
-            for (int i = 0; i < segments; i++)
+            if (Event.current.type != EventType.Repaint || radius <= 0f) return;
+            if (ringTexture == null)
             {
-                float a = i * Mathf.PI * 2f / segments, b = (i + 1) * Mathf.PI * 2f / segments;
-                Vector2 from = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
-                Vector2 to = center + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * radius;
-                Vector2 delta = to - from;
-                Matrix4x4 old = GUI.matrix;
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, from);
-                Fill(new Rect(from.x, from.y - width / 2f, delta.magnitude + 1f, width), color);
-                GUI.matrix = old;
+                const int size = 256;
+                ringTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear };
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(size / 2f, size / 2f));
+                        float a = Mathf.Clamp01(size / 2f - d) * Mathf.Clamp01(d - (size / 2f - 7f));
+                        ringTexture.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                ringTexture.Apply();
             }
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), ringTexture);
+            GUI.color = old;
         }
     }
 }

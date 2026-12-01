@@ -21,7 +21,7 @@ namespace ColdBrewCase
             collected = true;
 
             // Mark the hidden net as used and add exactly one net.
-            net.AddNet();
+            // Hidden net pickup was removed from the game; it no longer adds a net.
 
             // Remove the pickup so it cannot be collected again.
             Destroy(gameObject);

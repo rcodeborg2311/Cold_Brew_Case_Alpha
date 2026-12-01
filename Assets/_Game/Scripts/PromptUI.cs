@@ -11,7 +11,7 @@ namespace ColdBrewCase
         private static readonly Color Ink = new Color(.07f, .07f, .09f);
         private static GUIStyle keyStyle, wordStyle;
 
-        public static bool Continue(float centerY, string word = "CONTINUE", float width = 380f)
+        public static bool Continue(float centerY, string word = "CONTINUE", float width = 380f, string keyName = "ENTER")
         {
             Styles();
             float t = Time.realtimeSinceStartup;
@@ -32,7 +32,7 @@ namespace ColdBrewCase
             Fill(new Rect(key.x, key.y + 4f, key.width, key.height), new Color(.55f, .4f, .12f));
             Rect cap = new Rect(key.x, key.y + press, key.width, key.height);
             Fill(cap, Color.white);
-            GUI.Label(cap, "ENTER", keyStyle);
+            GUI.Label(cap, keyName, keyStyle);
             GUI.Label(new Rect(key.xMax + 6f, box.y, box.xMax - key.xMax - 12f, box.height), word, wordStyle);
 
             return GUI.Button(box, GUIContent.none, GUIStyle.none);

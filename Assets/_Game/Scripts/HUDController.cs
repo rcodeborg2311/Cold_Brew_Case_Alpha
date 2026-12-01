@@ -1034,7 +1034,8 @@ namespace ColdBrewCase
         private void DrawTip()
         {
             Event e = Event.current;
-            bool proceed = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
+            bool proceed = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) &&
+                !(LevelNavigation.IsLevelZero && game.TipTitle == "Scan"); // that pause needs F
             TipCallout[] callouts = game.TipCallouts;
             if (callouts.Length > 0)
             {

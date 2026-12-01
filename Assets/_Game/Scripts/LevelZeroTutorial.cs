@@ -1,11 +1,15 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace ColdBrewCase
 {
     // Level 00 only: teach the trail, coffee scan, and net with freeze frames.
     // Coffee is a forced power-up lesson: picking it up shows a full-screen "new power-up" moment,
-    // and a glowing coffee gate blocks the doorway out of the Street until the player drinks it (F).
+    // and the doorway out of the Street works the same way every time (also after being caught and reset):
+    //  - No scan running: a glowing barrier blocks the doorway ("Grab the coffee first").
+    //  - Holding a coffee at the doorway: the game pauses until the player presses F, which drinks it.
+    //  - Scan running: the barrier drops, the guard looks away, and the player can walk through.
     public sealed class LevelZeroTutorial : MonoBehaviour
     {
         public GameManager game;
@@ -34,11 +38,11 @@ namespace ColdBrewCase
         public string gateDrink = "Press F to drink coffee";
 
         private Vector3 thiefStart;
-        private bool streetShown, scanShown, hideoutShown, powerUpShown, gateOpen, gateTried;
+        private bool streetShown, hideoutShown, powerUpShown, gateTried, gateClosed;
         private GameObject gate;
         private Collider2D gateCollider;
         private GrayboxShape[] gateBeams;
-        private float gateOpenedAt = -1f;
+        private float gateAmount;
         private GUIStyle gateStyle;
         private CoffeePickup practiceCup;
         private CoffeeInventory inventory;
@@ -69,14 +73,12 @@ namespace ColdBrewCase
         {
             rooms.CurrentChanged += OnRoom;
             if (inventory != null) inventory.Changed += OnCoffeeCount;
-            if (heat != null) heat.CoffeeDrunk += OnCoffeeDrunk;
         }
 
         private void OnDisable()
         {
             rooms.CurrentChanged -= OnRoom;
             if (inventory != null) inventory.Changed -= OnCoffeeCount;
-            if (heat != null) heat.CoffeeDrunk -= OnCoffeeDrunk;
         }
 
         // First coffee pickup: freeze and show the power-up screen.
@@ -88,13 +90,6 @@ namespace ColdBrewCase
             game.ShowTip("PowerUp", "", new TipCallout(game.player.transform.position, "", TipSide.Above));
         }
 
-        private void OnCoffeeDrunk(RoomId room, int left)
-        {
-            if (gateOpen) return;
-            gateOpen = true;
-            gateOpenedAt = Time.time;
-            if (gateCollider != null) gateCollider.enabled = false;
-        }
 
         // An invisible wall in the Street -> Corridor doorway with a pulsing amber barrier on top.
         // Built when the hunt starts, so the thief's opening run is never blocked.
@@ -152,25 +147,33 @@ namespace ColdBrewCase
             return shape;
         }
 
-        private void AnimateGate()
+        // Closed whenever no scan is running and the player is in the Street, so the guard can never
+        // see them sneak in unscanned. Never closes on top of the player (that would shove them).
+        private void UpdateGate()
         {
             if (gate == null) return;
-            if (gateOpen)
-            {
-                // Collapse into the floor and disappear.
-                float k = Mathf.Clamp01((Time.time - gateOpenedAt) / .5f);
-                gate.transform.localScale = new Vector3(1f + k * 2f, 1f - k, 1f);
-                if (k >= 1f) { Destroy(gate); gate = null; }
-                return;
-            }
-            float pulse = .5f + .5f * Mathf.Sin(Time.time * 5f);
-            gateBeams[0].SetColor(new Color(1f, .76f, .26f, .15f + .2f * pulse));
-            gateBeams[1].SetColor(new Color(1f, .76f, .26f, .55f + .3f * pulse));
+            Vector2 player = game.player.transform.position;
+            float gateX = gate.transform.position.x;
+            bool want = !heat.Active && rooms.Current == RoomId.TrainingStart;
+            // If the barrier has to close while the detective stands in the doorway (for example right after
+            // being sent back by the guard), step them back into the Street first so they are not shoved.
+            if (want && !gateClosed && Mathf.Abs(player.x - gateX) < .75f && player.x <= gateX)
+                game.player.Teleport(new Vector2(gateX - 1.1f, player.y));
+            gateClosed = want;
+            gateCollider.enabled = gateClosed;
+
+            // Slide the barrier up/down instead of popping.
+            gateAmount = Mathf.MoveTowards(gateAmount, gateClosed ? 1f : 0f, Time.unscaledDeltaTime * 4f);
+            gate.transform.localScale = new Vector3(1f, Mathf.Max(.001f, gateAmount), 1f);
+            float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5f);
+            gateBeams[0].SetColor(new Color(1f, .76f, .26f, (.15f + .2f * pulse) * gateAmount));
+            gateBeams[1].SetColor(new Color(1f, .76f, .26f, (.55f + .3f * pulse) * gateAmount));
+            gateBeams[2].SetColor(new Color(1f, .95f, .8f, .95f * gateAmount));
         }
 
         private void OnGUI()
         {
-            if (gate == null || gateOpen || game == null || !game.CanMove) return;
+            if (gate == null || !gateClosed || game == null || !game.CanMove) return;
             Camera cam = game.hud != null && game.hud.worldCamera != null ? game.hud.worldCamera : Camera.main;
             if (cam == null || Vector2.Distance(game.player.transform.position, gate.transform.position) > 3.5f) return;
             if (gateStyle == null)
@@ -201,9 +204,16 @@ namespace ColdBrewCase
 
         private void Update()
         {
-            AnimateGate();
+            UpdateGate();
+            // The doorway pause ends only with F, which drinks the coffee right away.
+            if (game.TipTitle == "Scan" && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+            {
+                game.CloseTip();
+                heat.PressCoffee();
+                return;
+            }
             if (game.IsActionPaused) return;
-            if (!gateTried && game.State == RoundState.Playing) { gateTried = true; BuildGate(); }
+            if (!gateTried && game.State == RoundState.Playing) { gateTried = true; BuildGate(); gateClosed = true; gateAmount = 1f; }
             if (game.State == RoundState.Opening)
             {
                 if (streetShown) return;
@@ -230,12 +240,13 @@ namespace ColdBrewCase
                 !practiceCup.gameObject.activeSelf)
                 practiceCup.RestorePracticePickup();
 
-            if (scanShown || inventory.Count == 0 || heat.Active ||
+            // Every time (not only the first) the player reaches the doorway holding coffee with no scan
+            // running, pause until they press F. That also covers retries after being caught.
+            if (game.ShowingTip || inventory.Count == 0 || heat.Active ||
                 (shake != null && shake.IsShaking)) return;
 
             Vector3 door = watcher.watchedDoor.position;
             if (Vector2.Distance(game.player.transform.position, door) > scanPromptDistance) return;
-            scanShown = true;
             // Point to the entrance, not the hidden guard. The HUD animates aim + the F key.
             game.ShowTip("Scan", "", new TipCallout(door, scanLabel, TipSide.Above));
         }

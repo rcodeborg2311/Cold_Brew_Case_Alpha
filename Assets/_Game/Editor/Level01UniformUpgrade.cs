@@ -197,7 +197,7 @@ namespace ColdBrewCase.EditorTools
                 GameManager old = Single<GameManager>(scene);
                 NetThrower net = Single<NetThrower>(scene);
                 Require(old.alert != null && !old.alert.untimed && !net.unlimitedNets &&
-                    net.tuning != null && net.tuning.startingNets > 0 && !net.hiddenNetAvailable &&
+                    net.tuning != null && net.tuning.startingNets > 0 &&
                     All<HiddenNetPickup>(scene).Length == 0,
                     "Unexpected Level01 timer, net settings or hidden-net layout; not overwriting it.");
                 cfg.nextPath = old.nextScenePath;
@@ -277,7 +277,7 @@ namespace ColdBrewCase.EditorTools
             game.alert.untimed = false;
             NetThrower net = Single<NetThrower>(scene);
             net.unlimitedNets = false;
-            net.hiddenNetAvailable = false;
+            // Hidden net pickup was removed; nothing to switch off.
             game.nextScenePath = old.nextPath;
             game.nextSceneLabel = old.nextLabel;
             game.hud.visualHintsOnly = true;

@@ -61,7 +61,13 @@ namespace ColdBrewCase
                 DrawPowerUp();
                 return PromptUI.Continue(650f, "GOT IT");
             }
-            if (camera != null && game.TipTitle == "Scan") DrawScan(game, camera);
+            if (camera != null && game.TipTitle == "Scan")
+            {
+                // Forced use: this pause only ends when the player presses F (LevelZeroTutorial drinks the coffee).
+                DrawScan(game, camera);
+                PromptUI.Continue(650f, "DRINK COFFEE", 420f, "F");
+                return false;
+            }
             if (game.TipTitle == "Net") DrawNet(game);
             return PromptUI.Continue(650f);
         }
@@ -74,23 +80,18 @@ namespace ColdBrewCase
             Fill(new Rect(0, 0, 1280, 720), new Color(0f, 0f, 0f, .75f * fade));
 
             Vector2 c = new Vector2(640f, 240f);
-            // Slowly turning sun rays and a warm glow behind the cup.
-            for (int i = 0; i < 16; i++)
-            {
-                float a = (i * 22.5f + t * 18f) * Mathf.Deg2Rad;
-                Line(c, c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 430f, 26f, new Color(Amber.r, Amber.g, Amber.b, .1f * fade));
-            }
+            // Warm glow behind the cup.
             float pop = EaseOutBack(Mathf.Clamp01(t / .45f));
             float breathe = 1f + .04f * Mathf.Sin(t * 4f);
-            Disk(c, 125f * pop * breathe, new Color(Amber.r, Amber.g, Amber.b, .16f));
-            Disk(c, 95f * pop * breathe, new Color(Amber.r, Amber.g, Amber.b, .28f));
+            SoftDisk(c, 125f * pop * breathe, new Color(Amber.r, Amber.g, Amber.b, .16f));
+            SoftDisk(c, 95f * pop * breathe, new Color(Amber.r, Amber.g, Amber.b, .28f));
             float size = 170f * pop;
             GameSymbols.Draw(new Rect(c.x - size / 2f, c.y - size / 2f, size, size), SymbolKind.Coffee, Cream);
             // Burst ring when the cup lands.
             if (t > .2f && t < .9f)
             {
                 float w = (t - .2f) / .7f;
-                Ring(c, Mathf.Lerp(80f, 330f, w), new Color(Amber.r, Amber.g, Amber.b, 1f - w));
+                CoffeePowerFx.DrawRing(c, Mathf.Lerp(80f, 330f, w), new Color(Amber.r, Amber.g, Amber.b, 1f - w));
             }
 
             float text = Mathf.Clamp01((t - .25f) / .3f);
@@ -192,6 +193,28 @@ namespace ColdBrewCase
                 Line(center + new Vector2(-radius, offset), center + new Vector2(radius, offset), 2, color);
                 Line(center + new Vector2(offset, -radius), center + new Vector2(offset, radius), 2, color);
             }
+        }
+
+        // Smooth filled circle from a small generated texture (no stripes).
+        private static Texture2D circle;
+        private static void SoftDisk(Vector2 center, float radius, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (circle == null)
+            {
+                circle = new Texture2D(128, 128, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear };
+                for (int y = 0; y < 128; y++)
+                    for (int x = 0; x < 128; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(64f, 64f));
+                        circle.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(64f - d)));
+                    }
+                circle.Apply();
+            }
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), circle);
+            GUI.color = old;
         }
 
         private static void Disk(Vector2 center, float radius, Color color)
